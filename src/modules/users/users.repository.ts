@@ -1,0 +1,38 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+
+import User from './users.entitity.js';
+
+@Injectable()
+class UsersRepository {
+  constructor(
+    @InjectRepository(User) private readonly repo: Repository<User>,
+  ) {}
+
+  async createUser(user: User): Promise<User> {
+    return this.repo.save(user);
+  }
+
+  async findAllActiveUsers(): Promise<User[]> {
+    return this.repo.find({
+      where: { active: true },
+      relations: {
+        room: true,
+      },
+    });
+  }
+
+  async findUserById(id: number): Promise<User | null> {
+    return this.repo.findOne({
+      where: { id },
+      relations: { room: true },
+    });
+  }
+
+  async deleteUserById(id: number): Promise<void> {
+    await this.repo.delete(id);
+  }
+}
+
+export default UsersRepository;
