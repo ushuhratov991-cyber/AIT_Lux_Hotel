@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { DBModule } from './utils/db.js';
-import RoomModule from './modules/rooms/rooms.modules.js';
+import RoomsModule from './modules/rooms/rooms.modules.js';
 
 @Module({
-  imports: [DBModule, RoomModule],
+  imports: [DBModule, RoomsModule],
   
 })
 export class AppModule {}
