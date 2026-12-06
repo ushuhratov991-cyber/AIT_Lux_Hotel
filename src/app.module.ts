@@ -1,7 +1,11 @@
 import { Module } from '@nestjs/common';
+import {DBModule} from "./utils/db.js"; 
+
+//modules
+import UsersModule from './modules/users/users.module.js';
 
 @Module({
-  imports: [],
+  imports: [DBModule, UsersModule ],
   
 })
 export class AppModule {}
