@@ -1,5 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToOne } from 'typeorm';
 
+import Room from '../rooms/rooms.entity.js';
+
 Entity();
 class User {
   @PrimaryGeneratedColumn()
@@ -10,8 +12,8 @@ class User {
   password: string;
   @Column()
   phone: string;
-  @Column()
-  room: number;
+  @OneToOne((): typeof Room => Room)
+  room: Room;
   @Column()
   active: boolean;
 }
