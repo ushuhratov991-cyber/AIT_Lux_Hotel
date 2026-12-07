@@ -6,3 +6,4 @@ export class CreateRoomDto{
     type: RoomsType;
     pricePerNight: number;
 }
+
