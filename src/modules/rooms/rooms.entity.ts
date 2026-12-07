@@ -6,9 +6,9 @@ class Room {
   @PrimaryGeneratedColumn()
   id: number;
   @Column()
-  number: number;
+  number: number;  //nomer
   @Column()
-  numberOfRooms: number;
+  numberOfRooms: number; // kolichestvo komnat
   @Column({type: 'enum', enum: RoomsType})
   type: RoomsType;
   @Column()
