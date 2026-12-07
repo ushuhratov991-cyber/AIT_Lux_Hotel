@@ -1,8 +1,9 @@
-import { RoomsType } from '../../enum/room.enum.js';
+import { RoomsType } from "../../enum/room.enum.js";
 
-export class CreateRoomDto {
-  number: number;
-  numberOfRooms: number;
-  type: RoomsType;
-  pricePerNight: number;
+export class CreateRoomDto{
+    number: number;
+    numberOfRooms: number;
+    type: RoomsType;
+    pricePerNight: number;
 }
+
