@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
-import RoomsMapper from '../../rooms/dto/rooms-mapper.dto.js';
+import RoomsMapper from '../../rooms/dto/rooms-mapper.js';
 import { CreateUserDto } from './requests/create-users.dto.js';
 import { UserResponseDto } from './responses/users-response.dto.js';
-import User from '../users.entitity.js';
+import User from '../users.entity.js';
 
 @Injectable()
 class UsersMapper {
@@ -12,26 +12,33 @@ class UsersMapper {
   mapUserCreateDtoToEntity(userSaveDto: CreateUserDto): User {
     const entity: User = new User();
 
+    entity.name = userSaveDto.name;
     entity.email = userSaveDto.email;
     entity.password = userSaveDto.password;
     entity.phone = userSaveDto.phone;
+    entity.active = true;
+    entity.room = null; 
 
     return entity;
   }
 
-  mapEntityToUsersResponseDto(entitity: User): UserResponseDto {
+  mapEntityToUsersResponseDto(entity: User): UserResponseDto {
     const userResponseDto: UserResponseDto = new UserResponseDto();
 
-    userResponseDto.id = entitity.id;
-    userResponseDto.email = entitity.email;
-    userResponseDto.phone = entitity.phone;
-    userResponseDto.room = this.roomsMapper.mapRoomEntityToDto(entitity.room);
+    userResponseDto.id = entity.id;
+    userResponseDto.name = entity.name;
+    userResponseDto.email = entity.email;
+    userResponseDto.phone = entity.phone;
+    userResponseDto.active = entity.active;
+    userResponseDto.room = entity.room
+      ? this.roomsMapper.mapRoomEntityToDto(entity.room)
+      : null;
 
     return userResponseDto;
   }
 
-  mapEntityListToUsersResponseDtoList(entitityList: User[]): UserResponseDto[] {
-    return entitityList.map((user: User) =>
+  mapEntityListToUsersResponseDtoList(entityList: User[]): UserResponseDto[] {
+    return entityList.map((user: User) =>
       this.mapEntityToUsersResponseDto(user),
     );
   }

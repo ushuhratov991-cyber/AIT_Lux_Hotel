@@ -5,15 +5,15 @@ import { RoomsType } from './enum/room.enum.js';
 class Room {
   @PrimaryGeneratedColumn()
   id: number;
-  @Column()
-  number: number;  //nomer
+  @Column({unique: true})
+  number: number; //nomer
   @Column()
   numberOfRooms: number; // kolichestvo komnat
-  @Column({type: 'enum', enum: RoomsType})
+  @Column({ type: 'enum', enum: RoomsType })
   type: RoomsType;
-  @Column()
+  @Column({type: "decimal", precision: 7, scale: 2})
   pricePerNight: number;
-  @Column({default: false})
+  @Column({ default: false })
   isBooked: boolean;
 }
 

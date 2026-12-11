@@ -12,7 +12,7 @@ class RoomsMapper {
     roomEntity.numberOfRooms = createRoomDto.numberOfRooms;
     roomEntity.pricePerNight = createRoomDto.pricePerNight;
     roomEntity.type = createRoomDto.type;
-    roomEntity.isBooked = true;
+    roomEntity.isBooked = false;
 
     return roomEntity;
   }
@@ -30,7 +30,7 @@ class RoomsMapper {
     return roomResponseDto;
   }
 
-  mapEntityListToUserResponseDtoList(entityList: Room[]): RoomResponseDto[] {
+  mapEntityListToRoomResponseDtoList(entityList: Room[]): RoomResponseDto[] {
     return entityList.map((entity: Room) => this.mapRoomEntityToDto(entity));
   }
 }

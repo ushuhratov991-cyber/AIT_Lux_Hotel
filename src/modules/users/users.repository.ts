@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
-import User from './users.entitity.js';
+import User from './users.entity.js';
 
 @Injectable()
 class UsersRepository {
@@ -26,6 +26,17 @@ class UsersRepository {
   async findUserById(id: number): Promise<User | null> {
     return this.repo.findOne({
       where: { id },
+      relations: { room: true },
+    });
+  }
+
+  async findUserByEmail(email: string): Promise<User | null> {
+    return this.repo.findOne({ where: { email } });
+  }
+
+  async findUserByRoomId(roomId: number): Promise<User | null> {
+    return this.repo.findOne({
+      where: { room: { id: roomId } },
       relations: { room: true },
     });
   }

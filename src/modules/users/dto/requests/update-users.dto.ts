@@ -1,4 +1,4 @@
 export class UpdateUsersDto {
-  newName: string;
-  phone: string;
+  newName?: string;
+  newPhone?: string;
 }

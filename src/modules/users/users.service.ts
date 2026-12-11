@@ -1,3 +1,122 @@
-class UsersService {}
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import UsersRepository from './users.repository.js';
+import User from './users.entity.js';
 
-export default UsersService; 
+import RoomsService from '../rooms/rooms.service.js';
+import Room from '../rooms/rooms.entity.js';
+
+import {
+  CreateUserDto,
+  UpdateUsersDto,
+  UserResponseDto,
+  UsersMapper,
+} from './dto/index.js';
+
+@Injectable()
+class UsersService {
+  constructor(
+    private readonly repository: UsersRepository,
+    private readonly mapper: UsersMapper,
+    private readonly roomsService: RoomsService,
+  ) {}
+
+  async createUser(usersCreateDto: CreateUserDto): Promise<UserResponseDto> {
+    const existing: User | null = await this.repository.findUserByEmail(
+      usersCreateDto.email,
+    );
+
+    if (existing) {
+      throw new ConflictException(
+        `User with email ${usersCreateDto.email} already exists`,
+      );
+    }
+
+    const entitity: User = this.mapper.mapUserCreateDtoToEntity(usersCreateDto);
+    await this.repository.createUser(entitity);
+
+    return this.mapper.mapEntityToUsersResponseDto(entitity);
+  }
+
+  async getAllActiveUsers(): Promise<UserResponseDto[]> {
+    const users: User[] = await this.repository.findAllActiveUsers();
+    return this.mapper.mapEntityListToUsersResponseDtoList(users);
+  }
+
+  async getActiveEntityById(id: number): Promise<User> {
+    const user: User | null = await this.repository.findUserById(id);
+
+    if (!user || !user.active) {
+      throw new NotFoundException(`User ${id} was not found active`);
+    }
+
+    return user;
+  }
+
+  async getUserById(id: number): Promise<UserResponseDto> {
+    const user: User = await this.getActiveEntityById(id);
+    return this.mapper.mapEntityToUsersResponseDto(user);
+  }
+
+  async updateUser(
+    id: number,
+    updateDto: UpdateUsersDto,
+  ): Promise<UserResponseDto> {
+    const user: User = await this.getActiveEntityById(id);
+
+    if (updateDto.newName !== undefined) {
+      user.name = updateDto.newName;
+    }
+
+    if (updateDto.newPhone !== undefined) {
+      user.phone = updateDto.newPhone;
+    }
+
+    const saved: User = await this.repository.createUser(user);
+
+    return this.mapper.mapEntityToUsersResponseDto(saved);
+  }
+
+  async deleteUserById(id: number): Promise<void> {
+    const userDelete: User | null = await this.repository.findUserById(id);
+
+    if (userDelete) {
+      userDelete.active = false;
+      await this.repository.createUser(userDelete);
+    }
+  }
+
+  async restoreUserById(id: number): Promise<void> {
+    const userRestore: User | null = await this.repository.findUserById(id);
+
+    if (userRestore && !userRestore.active) {
+      userRestore.active = true;
+      await this.repository.createUser(userRestore);
+    }
+  }
+
+  async bookRoom(userId: number, roomId: number): Promise<UserResponseDto> {
+    const user: User = await this.getActiveEntityById(userId);
+
+    //Один пользователь может забронировать только одну комнату
+    if (user.room) {
+      throw new ConflictException(
+        `User with id ${userId} already has a booked room`,
+      );
+    }
+
+    //Одна комната может быть забронирована только одним пользователем.
+    const owner: User | null = await this.repository.findUserByRoomId(roomId); 
+
+    if (owner) {
+      throw new ConflictException(`Room with id ${roomId} is alredy booked`); 
+    }
+  }
+
+  async cancelBooking(userId: User) {}
+}
+
+export default UsersService;
