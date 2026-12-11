@@ -19,12 +19,33 @@ class RoomsRepository {
     return this.repo.find();
   }
 
+  async findFreeRooms(): Promise<Room[]> {
+    return this.repo.find({ where: { isBooked: false } });
+  }
+
   async findRoomById(id: number): Promise<Room | null> {
     return this.repo.findOneBy({ id });
   }
 
+  async findRoomByNumber(number: number): Promise<Room | null> {
+    return this.repo.findOneBy({ number });
+  }
+
+  async markAsBooked(id: number): Promise<boolean> {
+    const result = await this.repo.update(
+      { id, isBooked: false },
+      { isBooked: true },
+    );
+
+    return (result.affected ?? 0) > 0;
+  }
+
+  async markAsFree(id: number): Promise<void> {
+    await this.repo.update({ id }, { isBooked: false });
+  }
+
   async deleteRoomById(id: number): Promise<void> {
-    await this.repo.delete( id );
+    await this.repo.delete(id);
   }
 }
 export default RoomsRepository;
