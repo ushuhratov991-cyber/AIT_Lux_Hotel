@@ -8,15 +8,12 @@ import {
   HttpStatus,
   Body,
   Get,
-  ParseEnumPipe,
   Put,
 } from '@nestjs/common';
-
 import RoomsService from './rooms.service.js';
-import Room from './rooms.entity.js';
-
 import { CreateRoomDto, RoomResponseDto } from './dto/index.js';
 import { RoomsType } from './enum/room.enum.js';
+import Room from './rooms.entity.js';
 
 @Controller('rooms')
 class RoomsController {
@@ -25,9 +22,9 @@ class RoomsController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async registerRoomRequest(
-    @Body() creteRoomDto: CreateRoomDto,
+    @Body() createRoomDto: CreateRoomDto,
   ): Promise<RoomResponseDto> {
-    return await this.service.createRoom(creteRoomDto);
+    return await this.service.createRoom(createRoomDto);
   }
 
   @Get()
@@ -36,19 +33,18 @@ class RoomsController {
   }
 
   @Get(':id')
-  async getRoomByIdRequest(
-    @Param('id', ParseIntPipe) id: number,
-  ): Promise<RoomResponseDto | null> {
+  async getRoomById(
+    @Param('roomId', ParseIntPipe) id: number,
+  ): Promise<RoomResponseDto> {
     return await this.service.getRoomById(id);
   }
 
   @Put(':roomsId/set-roomType/:room-type')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async setRoomTypeRequest(
-    @Param('roomId', ParseIntPipe) roomId: number,
-    @Param('room-type', new ParseEnumPipe(RoomsType)) type: RoomsType,
+  async setRoomType(
+    @Param('roomsId', ParseIntPipe) roomsId: number,
+    @Param('room-type', ParseIntPipe) roomType: RoomsType,
   ): Promise<void> {
-    await this.service.setRoomType(roomId, type);
+    await this.service.setRoomType(roomsId, roomType);
   }
 
   @Put(':bookingId')
