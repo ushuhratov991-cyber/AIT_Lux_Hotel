@@ -89,13 +89,21 @@ class UsersService {
     }
   }
 
-  async restoreUserById(id: number): Promise<void> {
+  async restoreUserById(id: number): Promise<UserResponseDto> {
     const userRestore: User | null = await this.repository.findUserById(id);
 
-    if (userRestore && !userRestore.active) {
-      userRestore.active = true;
-      await this.repository.createUser(userRestore);
+    if (!userRestore) {
+      throw new NotFoundException(`User with id ${id} was nnot found`);
     }
+
+    if (userRestore.active) {
+      throw new ConflictException(`User with id ${id} is already active`);
+    }
+
+    userRestore.active = true;
+    const saved: User = await this.repository.createUser(userRestore);
+
+    return this.mapper.mapEntityToUsersResponseDto(saved);
   }
 
   async bookRoom(userId: number, roomId: number): Promise<UserResponseDto> {
@@ -109,14 +117,50 @@ class UsersService {
     }
 
     //Одна комната может быть забронирована только одним пользователем.
-    const owner: User | null = await this.repository.findUserByRoomId(roomId); 
+    const owner: User | null = await this.repository.findUserByRoomId(roomId);
 
     if (owner) {
-      throw new ConflictException(`Room with id ${roomId} is alredy booked`); 
+      throw new ConflictException(`Room with id ${roomId} is alredy booked`);
+    }
+
+    const room: Room = await this.roomsService.bookRoom(roomId);
+
+    user.room = room;
+
+    try {
+      await this.repository.createUser(user);
+    } catch (error) {
+      await this.roomsService.releaseRoom(roomId);
+      throw error;
+    }
+
+    return this.mapper.mapEntityToUsersResponseDto(user);
+  }
+
+  private async unlinkRoomAndSave(user: User): Promise<void> {
+    const room: Room | null = user.room;
+
+    user.room = null;
+    await this.repository.createUser(user);
+
+    if (room) {
+      await this.roomsService.releaseRoom(room.id);
     }
   }
 
-  async cancelBooking(userId: User) {}
+  async cancelBooking(userId: number): Promise<UserResponseDto> {
+    const user: User = await this.getActiveEntityById(userId);
+
+    if (!user.room) {
+      throw new ConflictException(
+        `User with id ${userId} has not booked a room`,
+      );
+    }
+
+    await this.unlinkRoomAndSave(user);
+
+    return this.mapper.mapEntityToUsersResponseDto(user);
+  }
 }
 
 export default UsersService;
