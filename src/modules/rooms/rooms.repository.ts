@@ -28,7 +28,7 @@ class RoomsRepository {
   }
 
   async findRoomByNumber(number: number): Promise<Room | null> {
-    return this.repo.findOneBy({ number });
+    return this.repo.findOneBy({ number }); //304
   }
 
   async markAsBooked(id: number): Promise<boolean> {
