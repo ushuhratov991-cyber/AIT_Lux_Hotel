@@ -13,7 +13,6 @@ import {
 } from '@nestjs/common';
 
 import RoomsService from './rooms.service.js';
-import Room from './rooms.entity.js';
 
 import { CreateRoomDto, RoomResponseDto } from './dto/index.js';
 import { RoomsType } from './enum/room.enum.js';
@@ -42,29 +41,13 @@ class RoomsController {
     return await this.service.getRoomById(id);
   }
 
-  @Put(':roomsId/set-roomType/:room-type')
+  @Put(':id/type/:roomType')
   @HttpCode(HttpStatus.NO_CONTENT)
   async setRoomTypeRequest(
-    @Param('roomId', ParseIntPipe) roomId: number,
-    @Param('room-type', new ParseEnumPipe(RoomsType)) type: RoomsType,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('roomType', new ParseEnumPipe(RoomsType)) roomType: RoomsType,
   ): Promise<void> {
-    await this.service.setRoomType(roomId, type);
-  }
-
-  @Put(':bookingId')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async bookRoomRequest(
-    @Param('bookingId', ParseIntPipe) bookingId: number,
-  ): Promise<Room> {
-    return await this.service.bookRoom(bookingId);
-  }
-
-  @Put(':roomReleaseId')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async roomReleaseRequest(
-    @Param('roomReleaseId', ParseIntPipe) roomReleaseId: number,
-  ): Promise<void> {
-    await this.service.releaseRoom(roomReleaseId);
+    await this.service.setRoomType(id, roomType);
   }
 
   @Delete(':id')

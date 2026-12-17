@@ -17,7 +17,7 @@ class UsersMapper {
     entity.password = userSaveDto.password;
     entity.phone = userSaveDto.phone;
     entity.active = true;
-    entity.room = null; 
+    entity.room = null;
 
     return entity;
   }

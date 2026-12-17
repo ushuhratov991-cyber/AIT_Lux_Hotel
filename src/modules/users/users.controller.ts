@@ -41,12 +41,12 @@ class UsersController {
     return await this.service.getUserById(id);
   }
 
-  @Put(':updateId')
+  @Put(':id')
   async updateUserRequest(
-    @Param('updateId', ParseBoolPipe) updateId: number,
+    @Param('id', ParseBoolPipe) id: number,
     @Body() updateUserDto: UpdateUsersDto,
   ): Promise<UserResponseDto> {
-    return await this.service.updateUser(updateId, updateUserDto);
+    return await this.service.updateUser(id, updateUserDto);
   }
 
   @Delete(':id')
@@ -56,14 +56,14 @@ class UsersController {
     await this.service.deleteUserById(id);
   }
 
-  @Put(':resontoreId')
+  @Put(':id/restore')
   async restoreUserRequest(
-    @Param('restoreId', ParseIntPipe) restoreId: number,
+    @Param('id', ParseIntPipe) id: number,
   ): Promise<UserResponseDto> {
-    return await this.service.restoreUserById(restoreId);
+    return await this.service.restoreUserById(id);
   }
 
-  @Put(':userId/:roomId')
+  @Put(':userId/book/:roomId')
   async bookRoomRequest(
     @Param('userId', ParseIntPipe) userId: number,
     @Param('roomId', ParseIntPipe) roomId: number,
@@ -71,9 +71,11 @@ class UsersController {
     return await this.service.bookRoom(userId, roomId);
   }
 
-  @Put(':userId')
-  async cansaleBookingRequest(@Param('userId', ParseIntPipe) userId: number): Promise<UserResponseDto> {
-    return await this.service.cancelBooking(userId); 
+  @Put(':userId/cancel-booking')
+  async cansaleBookingRequest(
+    @Param('userId', ParseIntPipe) userId: number,
+  ): Promise<UserResponseDto> {
+    return await this.service.cancelBooking(userId);
   }
 }
 
