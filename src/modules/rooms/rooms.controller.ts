@@ -60,7 +60,7 @@ class RoomsController {
   async roomReleaseRequest(
     @Param('roomReleaseId', ParseIntPipe) roomReleaseId: number,
   ): Promise<void> {
-    await this.service.releaseRoom(roomReleaseId);
+    await this.service.setRoomType(id, roomType);
   }
 
   @Delete(':id')

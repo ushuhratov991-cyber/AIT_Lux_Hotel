@@ -67,11 +67,11 @@ class UsersService {
   ): Promise<UserResponseDto> {
     const user: User = await this.getActiveEntityById(id);
 
-    if (updateDto.newName !== undefined) {
+    if (updateDto.newName) {
       user.name = updateDto.newName;
     }
 
-    if (updateDto.newPhone !== undefined) {
+    if (updateDto.newPhone) {
       user.phone = updateDto.newPhone;
     }
 
@@ -81,12 +81,10 @@ class UsersService {
   }
 
   async deleteUserById(id: number): Promise<void> {
-    const userDelete: User | null = await this.repository.findUserById(id);
+    const userDelete: User = await this.getActiveEntityById(id);
 
-    if (userDelete) {
-      userDelete.active = false;
-      await this.repository.createUser(userDelete);
-    }
+    userDelete.active = false;
+    await this.unlinkRoomAndSave(userDelete);
   }
 
   async restoreUserById(id: number): Promise<UserResponseDto> {

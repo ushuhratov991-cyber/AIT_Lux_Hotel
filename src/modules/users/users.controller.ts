@@ -54,12 +54,12 @@ class UsersController {
 
   @Put(':restoreId')
   async restoreUserRequest(
-    @Param('restoreId', ParseIntPipe) restoreId: number,
+    @Param('id', ParseIntPipe) id: number,
   ): Promise<UserResponseDto> {
-    return await this.service.restoreUserById(restoreId);
+    return await this.service.restoreUserById(id);
   }
 
-  @Put(':userId/:roomId')
+  @Put(':userId/book/:roomId')
   async bookRoomRequest(
     @Param('userId', ParseIntPipe) userId: number,
     @Param('roomId', ParseIntPipe) roomId: number,
