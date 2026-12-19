@@ -27,21 +27,8 @@ class RoomsRepository {
     return this.repo.findOneBy({ number });
   }
 
-  // Returns true if a room was changed
-  async updateRoom(
-    where: FindOptionsWhere<Room>,
-    fields: Partial<Room>,
-  ): Promise<boolean> {
-    const result = await this.repo.update(where, fields);
-
-    return (result.affected ?? 0) > 0;
-  }
-
-  // Returns true if a room was deleted
-  async deleteRoom(where: FindOptionsWhere<Room>): Promise<boolean> {
-    const result = await this.repo.delete(where);
-
-    return (result.affected ?? 0) > 0;
+  async deleteRoom(id: number): Promise<void> {
+    await this.repo.delete(id);
   }
 }
 export default RoomsRepository;

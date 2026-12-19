@@ -1,6 +1,5 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { RoomsType } from './enum/room.enum.js';
-import { decimalTransformer } from '../../utils/decimal.transformer.js';
 
 @Entity()
 class Room {
@@ -16,7 +15,6 @@ class Room {
     type: 'decimal',
     precision: 7,
     scale: 2,
-    transformer: decimalTransformer,
   })
   pricePerNight: number;
   @Column({ default: false })

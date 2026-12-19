@@ -3,13 +3,11 @@ import {
   Put,
   Param,
   Get,
-  ParseArrayPipe,
   HttpCode,
   HttpStatus,
   Delete,
   Body,
   Controller,
-  ParseBoolPipe,
   ParseIntPipe,
 } from '@nestjs/common';
 
@@ -36,14 +34,14 @@ class UsersController {
 
   @Get(':id')
   async getUserByIdRequest(
-    @Param('id', ParseArrayPipe) id: number,
+    @Param('id', ParseIntPipe) id: number,
   ): Promise<UserResponseDto | null> {
     return await this.service.getUserById(id);
   }
 
   @Put(':id')
   async updateUserRequest(
-    @Param('id', ParseBoolPipe) id: number,
+    @Param('id', ParseIntPipe) id: number,
     @Body() updateUserDto: UpdateUsersDto,
   ): Promise<UserResponseDto> {
     return await this.service.updateUser(id, updateUserDto);

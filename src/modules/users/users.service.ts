@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { IsNull } from 'typeorm';
 
 import UsersRepository from './users.repository.js';
 import User from './users.entity.js';
@@ -69,37 +68,30 @@ class UsersService {
   ): Promise<UserResponseDto> {
     const user: User = await this.getActiveEntityById(id);
 
-    // Writes only name and phone, so it cannot overwrite the booking
-    const updated: boolean = await this.repository.updateUser(
-      { id, active: true },
-      {
-        name: updateDto.newName ?? user.name,
-        phone: updateDto.newPhone ?? user.phone,
-      },
-    );
-
-    if (!updated) {
-      throw new EntityNotFoundException('User', id);
+    if (updateDto.newName) {
+      user.name = updateDto.newName;
     }
 
-    return this.getUserById(id);
+    if (updateDto.newPhone) {
+      user.phone = updateDto.newPhone;
+    }
+
+    await this.repository.createUser(user);
+
+    return this.mapper.mapEntityToUsersResponseDto(user);
   }
 
   async deleteUserById(id: number): Promise<void> {
-    const deactivated: boolean = await this.repository.updateUser(
-      { id, active: true },
-      { active: false },
-    );
+    const user: User = await this.getActiveEntityById(id);
+    const room: Room | null = user.room;
 
-    if (!deactivated) {
-      throw new EntityNotFoundException('User', id);
-    }
+    user.active = false;
+    user.room = null;
+    await this.repository.createUser(user);
 
-    // Read the room after deactivation: an inactive user can't book a new one
-    const user: User | null = await this.repository.findUserById(id);
-
-    if (user?.room) {
-      await this.unlinkAndRelease(id, user.room.id);
+    // The room becomes free when its user is deleted
+    if (room) {
+      await this.roomsService.releaseRoom(room.id);
     }
   }
 
@@ -110,16 +102,14 @@ class UsersService {
       throw new EntityNotFoundException('User', id);
     }
 
-    const restored: boolean = await this.repository.updateUser(
-      { id, active: false },
-      { active: true },
-    );
-
-    if (!restored) {
+    if (user.active) {
       throw new EntityUpdateException(`User with id ${id} is already active`);
     }
 
-    return this.getUserById(id);
+    user.active = true;
+    await this.repository.createUser(user);
+
+    return this.mapper.mapEntityToUsersResponseDto(user);
   }
 
   async bookRoom(userId: number, roomId: number): Promise<UserResponseDto> {
@@ -131,61 +121,25 @@ class UsersService {
     }
 
     // One room can be booked by only one user
-    const owner: User | null = await this.repository.findUserByRoomId(roomId);
+    user.room = await this.roomsService.bookRoom(roomId);
+    await this.repository.createUser(user);
 
-    if (owner) {
-      throw new BookingConflictException(`room ${roomId} is already booked`);
-    }
-
-    const room: Room = await this.roomsService.bookRoom(roomId);
-
-    try {
-      // Links the room only if the user is active and still has no room
-      const linked: boolean = await this.repository.updateUser(
-        { id: userId, active: true, room: IsNull() },
-        { room },
-      );
-
-      if (!linked) {
-        throw new BookingConflictException(
-          `user ${userId} already has a room or is not active`,
-        );
-      }
-    } catch (error) {
-      await this.roomsService.releaseRoom(roomId);
-      throw error;
-    }
-
-    user.room = room;
     return this.mapper.mapEntityToUsersResponseDto(user);
   }
 
   async cancelBooking(userId: number): Promise<UserResponseDto> {
     const user: User = await this.getActiveEntityById(userId);
+    const room: Room | null = user.room;
 
-    if (!user.room || !(await this.unlinkAndRelease(userId, user.room.id))) {
-      throw new BookingConflictException(`user ${userId} has no booked room`);
+    if (!room) {
+      throw new BookingConflictException(`user ${userId} nas no booked room`);
     }
 
     user.room = null;
+    await this.repository.createUser(user);
+    await this.roomsService.releaseRoom(room.id);
+
     return this.mapper.mapEntityToUsersResponseDto(user);
-  }
-
-  // Frees the room only if this call really took it from the user
-  private async unlinkAndRelease(
-    userId: number,
-    roomId: number,
-  ): Promise<boolean> {
-    const unlinked: boolean = await this.repository.updateUser(
-      { id: userId, room: { id: roomId } },
-      { room: null },
-    );
-
-    if (unlinked) {
-      await this.roomsService.releaseRoom(roomId);
-    }
-
-    return unlinked;
   }
 }
 

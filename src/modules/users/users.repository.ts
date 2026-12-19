@@ -32,23 +32,6 @@ class UsersRepository {
     return this.repo.findOne({ where: { email } });
   }
 
-  async findUserByRoomId(roomId: number): Promise<User | null> {
-    return this.repo.findOne({
-      where: { room: { id: roomId } },
-      relations: { room: true },
-    });
-  }
-
-  // Returns true if a user was changed
-  async updateUser(
-    where: FindOptionsWhere<User>,
-    fields: Partial<User>,
-  ): Promise<boolean> {
-    const result = await this.repo.update(where, fields);
-
-    return (result.affected ?? 0) > 0;
-  }
-
   async deleteUserById(id: number): Promise<void> {
     await this.repo.delete(id);
   }

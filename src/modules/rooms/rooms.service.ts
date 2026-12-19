@@ -55,49 +55,35 @@ class RoomsService {
   }
 
   async setRoomType(id: number, typeOfRooms: RoomsType): Promise<void> {
-    const updated: boolean = await this.repository.updateRoom(
-      { id },
-      { type: typeOfRooms },
-    );
+    const room: Room = await this.getEntityById(id);
 
-    if (!updated) {
-      throw new EntityNotFoundException('Room', id);
-    }
+    room.type = typeOfRooms;
+    await this.repository.createRoom(room);
   }
 
   async bookRoom(id: number): Promise<Room> {
     const room: Room = await this.getEntityById(id);
 
-    // Only one request can change isBooked from false to true
-    const booked: boolean = await this.repository.updateRoom(
-      { id, isBooked: false },
-      { isBooked: true },
-    );
-
-    if (!booked) {
+    if (room.isBooked) {
       throw new BookingConflictException(`room ${id} is already booked`);
     }
 
     room.isBooked = true;
-    return room;
+    return await this.repository.createRoom(room);
   }
 
   async releaseRoom(id: number): Promise<void> {
-    await this.repository.updateRoom({ id }, { isBooked: false });
+    const room: Room = await this.getEntityById(id);
+
+    room.isBooked = false;
+    await this.repository.createRoom(room);
   }
 
   async deleteRoom(id: number): Promise<void> {
-    await this.getEntityById(id);
+    const room: Room = await this.getEntityById(id);
 
     // Deletes the room only if it is still free
-    const deleted: boolean = await this.repository.deleteRoom({
-      id,
-      isBooked: false,
-    });
-
-    if (!deleted) {
-      // 404 if another request has just deleted the room
-      await this.getEntityById(id);
+    if (room.isBooked) {
       throw new BookingConflictException(
         `room ${id} is booked and cannot be deleted`,
       );

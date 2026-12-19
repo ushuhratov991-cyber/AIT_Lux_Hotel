@@ -1,16 +1,13 @@
-import { ConfigService } from '@nestjs/config';
+import 'dotenv/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-export const DBModule = TypeOrmModule.forRootAsync({
-  inject: [ConfigService],
-  useFactory: (config: ConfigService) => ({
-    type: 'postgres',
-    host: config.getOrThrow<string>('DB_HOST'),
-    port: Number(config.getOrThrow<string>('DB_PORT')),
-    username: config.getOrThrow<string>('DB_USERNAME'),
-    password: config.getOrThrow<string>('DB_PASSWORD'),
-    database: config.getOrThrow<string>('DB_NAME'),
-    autoLoadEntities: true,
-    // Development only: never set DB_SYNCHRONIZE=true in production.
-    synchronize: config.get<string>('DB_SYNCHRONIZE') === 'true',
-  }),
+
+export const DBModule = TypeOrmModule.forRoot({
+  type: 'postgres',
+  host: process.env.DB_HOST ?? 'localhost',
+  port: Number(process.env.DB_PORT ?? 5432),
+  username: process.env.USERNAME ?? 'postgres',
+  password: process.env.DB_PASSWORD ?? '',
+  database: process.env.DATABASE ?? 'ait_lux_hotel',
+  autoLoadEntities: true,
+  synchronize: true,
 });
