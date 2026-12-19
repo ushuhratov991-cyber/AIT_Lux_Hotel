@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, FindOptionsWhere } from 'typeorm';
 
 import Room from './rooms.entity.js';
-import { RoomsType } from './enum/room.enum.js';
 
 @Injectable()
 class RoomsRepository {
@@ -16,17 +15,8 @@ class RoomsRepository {
     return this.repo.save(room);
   }
 
-  async updateRoomType(id: number, type: RoomsType): Promise<boolean> {
-    const result = await this.repo.update({ id }, { type });
-    return (result.affected ?? 0) > 0;
-  }
-
   async findAllRooms(): Promise<Room[]> {
     return this.repo.find();
-  }
-
-  async findFreeRooms(): Promise<Room[]> {
-    return this.repo.find({ where: { isBooked: false } });
   }
 
   async findRoomById(id: number): Promise<Room | null> {
@@ -34,24 +24,24 @@ class RoomsRepository {
   }
 
   async findRoomByNumber(number: number): Promise<Room | null> {
-    return this.repo.findOneBy({ number }); //304
+    return this.repo.findOneBy({ number });
   }
 
-  async markAsBooked(id: number): Promise<boolean> {
-    const result = await this.repo.update(
-      { id, isBooked: false },
-      { isBooked: true },
-    );
+  // Returns true if a room was changed
+  async updateRoom(
+    where: FindOptionsWhere<Room>,
+    fields: Partial<Room>,
+  ): Promise<boolean> {
+    const result = await this.repo.update(where, fields);
 
     return (result.affected ?? 0) > 0;
   }
 
-  async markAsFree(id: number): Promise<void> {
-    await this.repo.update({ id }, { isBooked: false });
-  }
+  // Returns true if a room was deleted
+  async deleteRoom(where: FindOptionsWhere<Room>): Promise<boolean> {
+    const result = await this.repo.delete(where);
 
-  async deleteRoomById(id: number): Promise<void> {
-    await this.repo.delete(id);
+    return (result.affected ?? 0) > 0;
   }
 }
 export default RoomsRepository;

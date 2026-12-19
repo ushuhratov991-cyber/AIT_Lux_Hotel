@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull } from 'typeorm';
+import { Repository, FindOptionsWhere } from 'typeorm';
 
 import User from './users.entity.js';
 
@@ -14,21 +14,10 @@ class UsersRepository {
     return this.repo.save(user);
   }
 
-  async updateUserFields(
-    id: number,
-    fields: Pick<User, 'name' | 'phone'>,
-  ): Promise<boolean> {
-    const result = await this.repo.update({ id, active: true }, fields);
-
-    return (result.affected ?? 0) > 0;
-  }
-
   async findAllActiveUsers(): Promise<User[]> {
     return this.repo.find({
       where: { active: true },
-      relations: {
-        room: true,
-      },
+      relations: { room: true },
     });
   }
 
@@ -50,11 +39,12 @@ class UsersRepository {
     });
   }
 
-  async linkRoom(userId: number, roomId: number): Promise<boolean> {
-    const result = await this.repo.update(
-      { id: userId, active: true, room: IsNull() },
-      { room: { id: roomId } },
-    );
+  // Returns true if a user was changed
+  async updateUser(
+    where: FindOptionsWhere<User>,
+    fields: Partial<User>,
+  ): Promise<boolean> {
+    const result = await this.repo.update(where, fields);
 
     return (result.affected ?? 0) > 0;
   }

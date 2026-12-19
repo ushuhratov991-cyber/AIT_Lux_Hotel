@@ -1,15 +1,14 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 import RoomsRepository from './rooms.repository.js';
 import Room from './rooms.entity.js';
 import { RoomsType } from './enum/room.enum.js';
-
 import { CreateRoomDto, RoomResponseDto, RoomsMapper } from './dto/index.js';
-import { EntityNotFoundException } from '../../exceptions/index.js';
+import {
+  BookingConflictException,
+  EntityCreateException,
+  EntityNotFoundException,
+} from '../../exceptions/index.js';
 
 @Injectable()
 class RoomsService {
@@ -24,9 +23,7 @@ class RoomsService {
     );
 
     if (existing) {
-      throw new ConflictException(
-        `Room with number ${roomCreateDto.number} is already exists`,
-      );
+      throw new EntityCreateException('Room', 'number');
     }
 
     const entity: Room = this.mapper.mapDtoToEntity(roomCreateDto);
@@ -45,7 +42,7 @@ class RoomsService {
     const room: Room | null = await this.repository.findRoomById(id);
 
     if (!room) {
-      throw new NotFoundException(`Room with id ${id} was not found`);
+      throw new EntityNotFoundException('Room', id);
     }
 
     return room;
@@ -58,9 +55,9 @@ class RoomsService {
   }
 
   async setRoomType(id: number, typeOfRooms: RoomsType): Promise<void> {
-    const updated: boolean = await this.repository.updateRoomType(
-      id,
-      typeOfRooms,
+    const updated: boolean = await this.repository.updateRoom(
+      { id },
+      { type: typeOfRooms },
     );
 
     if (!updated) {
@@ -71,14 +68,14 @@ class RoomsService {
   async bookRoom(id: number): Promise<Room> {
     const room: Room = await this.getEntityById(id);
 
-    if (room.isBooked) {
-      throw new ConflictException(`Room with id ${id} is already booked`);
-    }
-
-    const booked: boolean = await this.repository.markAsBooked(id);
+    // Only one request can change isBooked from false to true
+    const booked: boolean = await this.repository.updateRoom(
+      { id, isBooked: false },
+      { isBooked: true },
+    );
 
     if (!booked) {
-      throw new ConflictException(`Room with id ${id} is alreadsy booked`);
+      throw new BookingConflictException(`room ${id} is already booked`);
     }
 
     room.isBooked = true;
@@ -86,19 +83,25 @@ class RoomsService {
   }
 
   async releaseRoom(id: number): Promise<void> {
-    await this.repository.markAsFree(id);
+    await this.repository.updateRoom({ id }, { isBooked: false });
   }
 
   async deleteRoom(id: number): Promise<void> {
-    const room: Room = await this.getEntityById(id);
+    await this.getEntityById(id);
 
-    if (room.isBooked) {
-      throw new ConflictException(
-        `Room with id ${id} is booked and cannnot be deleted`,
+    // Deletes the room only if it is still free
+    const deleted: boolean = await this.repository.deleteRoom({
+      id,
+      isBooked: false,
+    });
+
+    if (!deleted) {
+      // 404 if another request has just deleted the room
+      await this.getEntityById(id);
+      throw new BookingConflictException(
+        `room ${id} is booked and cannot be deleted`,
       );
     }
-
-    await this.repository.deleteRoomById(id);
   }
 }
 

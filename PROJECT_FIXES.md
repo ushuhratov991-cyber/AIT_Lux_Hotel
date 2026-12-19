@@ -1,17 +1,16 @@
 # AIT Lux Hotel: how to fix the open issues
 
-Updated on 2026-12-18 for the current code on branch `U.S/users-module`, including uncommitted changes. This document only demonstrates the fixes: **no source code was changed.**
+Updated on 2026-12-19 for the current code on branch `U.S/users-module`, including uncommitted changes. This document only demonstrates the fixes: **no source code was changed.**
+
+**What changed in this version:** the repositories are now plain CRUD. The earlier version added a new repository method for almost every fix. Now one general `update` method per repository replaces them, and the booking rules are in the services.
 
 - **Now**: your code today.
 - **Fix**: what to write instead.
 - **Why**: the reason.
 
-**How it was checked.** Every "now" result comes from a copy of your current code, running on a temporary in-memory Postgres (PGlite). Every fix was added to a second copy and got the same requests again. Type-check, lint and build pass there. Your own database was not used.
+**How it was checked.** Every "now" result comes from a copy of your current code, running on a temporary in-memory Postgres (PGlite). Every fix was added to a second copy and got the same requests. Type-check, lint and build pass there. Your own database was not used.
 
-**Related files**
-
-- [EXCEPTIONS_AND_VALIDATION.md](EXCEPTIONS_AND_VALIDATION.md) has the complete fixed files, ready to copy (section 5). It was written before your latest edits to `db.ts` and `create-user.dto.ts`. Where the two documents differ, this one is newer.
-- [PROJECT_REVIEW.md](PROJECT_REVIEW.md) is the review of 2026-12-14. It does not contain the new issues B1–B6, C9, D1 and V4–V7.
+**Related files.** This document is complete on its own. Don't copy sections 5.5 and 5.6 of [EXCEPTIONS_AND_VALIDATION.md](EXCEPTIONS_AND_VALIDATION.md): they show the older, larger repositories. [PROJECT_REVIEW.md](PROJECT_REVIEW.md) describes the code of 2026-12-14.
 
 Severity: 🔴 breaks a required feature or a booking rule · 🟠 wrong behaviour · 🟡 optional
 
@@ -23,9 +22,7 @@ Severity: 🔴 breaks a required feature or a booking rule · 🟠 wrong behavio
 
 | # | Sev | Where | Problem |
 |---|-----|-------|---------|
-| B1 | 🔴 | `UsersService.bookRoom` | One user can book two rooms with two parallel requests |
-| B2 | 🔴 | `RoomsService.setRoomType` | Can mark a booked room as free |
-| B3 | 🔴 | `UsersService.updateUser` | Can remove the user's booking |
+| B1 | 🔴 | `UsersService.bookRoom` | The result of `linkRoom` is not checked, so one user can still book two rooms |
 | B4 | 🔴 | `UsersService.deleteUserById` | Can leave a room booked with no guest |
 | B5 | 🔴 | `UsersService.cancelBooking` | Can free a room that another user has just booked |
 | B6 | 🟠 | `RoomsService.deleteRoom` | 500 if the room is booked at the same moment |
@@ -39,96 +36,191 @@ Severity: 🔴 breaks a required feature or a booking rule · 🟠 wrong behavio
 | V6 | 🟠 | `CreateUserDto.email` | Two accounts with the same email in different letter case |
 | V7 | 🟠 | Both user DTOs | The names `"---"` and `"   "` are accepted |
 | G1 | 🟠 | Git history, `.env` | The password from GitHub is still in use |
+| A1 | 🟠 | Both repositories | Too many special methods; booking rules inside the repository |
 
-Optional items (C8, G5, G7, R8, R10, S1, U14, U23) are in section 7.
+Optional items (C8, G5, G8, R8, S1, U23) are in section 7.
 
-### Fixed since 2026-12-14
-
-Each one was tested again today.
+### Fixed
 
 | # | What works now |
 |---|----------------|
-| C3, C4 | Update, restore and cancel have different addresses, and the parameter names match |
-| C5 | `PUT /rooms/1/type/PREMIUM` returns 204 |
-| C6, C7 | The rooms controller no longer books or releases rooms |
-| U18, U21 | Deleting a user frees the room; `DELETE /users/999` returns 404 |
-| V2 | `UpdateUsersDto` accepts `newName` alone |
-| V3 | `whitelist: true` removes unknown fields: `isBooked` and `active` in the body are ignored |
-| R2 | `GET /rooms/1` returns the price as a number |
-| G1 (code) | `db.ts` reads the connection settings from `.env`, and the app starts |
+| B2 | Changing the room type no longer cancels a booking (you added `updateRoomType`) |
+| B3 | Changing the name no longer cancels a booking (you added `updateUserFields`) |
+| Exceptions | `src/exceptions/` exists with the four classes |
+| C3–C7, U18, U21, V2, V3, R2, G1 (code) | Fixed before, see the review for their description |
+
+Section 2 replaces `updateRoomType` and `updateUserFields` with the general method. B2 and B3 stay fixed; this was tested.
 
 ---
 
-## 2. Before you start: new files
+## 2. A1 🟠 smaller repositories
 
-The fixes below use these small files. Copy them from [EXCEPTIONS_AND_VALIDATION.md](EXCEPTIONS_AND_VALIDATION.md), sections 5.1 to 5.3:
+A repository should only create, read, update and delete. Which rows may be changed, and why, is a decision for the service.
 
-| File | Contains |
-|------|----------|
-| `src/exceptions/` (5 files) | `EntityNotFoundException` (404), `EntityCreateException` (409), `EntityUpdateException` (409), `BookingConflictException` (409) |
-| `src/validation/parse-id.pipe.ts` | `ParseIdPipe`, `PG_INT_MAX` |
-| `src/utils/is-unique-violation.ts` | `isUniqueViolation()` |
+All of these methods do the same thing, "update some fields where a condition is true", so **one** method can replace them:
+
+| Method now | Replaced by | Condition is now in |
+|------------|-------------|---------------------|
+| `updateUserFields` | `updateUser(where, fields)` | `UsersService.updateUser` |
+| `linkRoom` | `updateUser(where, fields)` | `UsersService.bookRoom` |
+| `updateRoomType` | `updateRoom(where, fields)` | `RoomsService.setRoomType` |
+| `markAsBooked` | `updateRoom(where, fields)` | `RoomsService.bookRoom` |
+| `markAsFree` | `updateRoom(where, fields)` | `RoomsService.releaseRoom` |
+| `deleteRoomById` | `deleteRoom(where)` | `RoomsService.deleteRoom` |
+| `UsersRepository.deleteUserById`, `findFreeRooms` | Removed: nothing calls them | |
+
+| Repository | Methods now | After |
+|------------|-------------|-------|
+| `UsersRepository` | 8 | 6 |
+| `RoomsRepository` | 9 | 6 |
+
+The methods `setActive` and `unlinkRoom` from the earlier version of this document are **not needed** any more.
+
+`src/modules/users/users.repository.ts`
+
+```ts
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
+
+import User from './users.entity.js';
+
+@Injectable()
+class UsersRepository {
+  constructor(
+    @InjectRepository(User) private readonly repo: Repository<User>,
+  ) {}
+
+  async createUser(user: User): Promise<User> {
+    return this.repo.save(user);
+  }
+
+  async findAllActiveUsers(): Promise<User[]> {
+    return this.repo.find({
+      where: { active: true },
+      relations: { room: true },
+    });
+  }
+
+  async findUserById(id: number): Promise<User | null> {
+    return this.repo.findOne({
+      where: { id },
+      relations: { room: true },
+    });
+  }
+
+  async findUserByEmail(email: string): Promise<User | null> {
+    return this.repo.findOne({ where: { email } });
+  }
+
+  async findUserByRoomId(roomId: number): Promise<User | null> {
+    return this.repo.findOne({
+      where: { room: { id: roomId } },
+      relations: { room: true },
+    });
+  }
+
+  // Returns true if a user was changed
+  async updateUser(
+    where: FindOptionsWhere<User>,
+    fields: Partial<User>,
+  ): Promise<boolean> {
+    const result = await this.repo.update(where, fields);
+
+    return (result.affected ?? 0) > 0;
+  }
+}
+
+export default UsersRepository;
+```
+
+`src/modules/rooms/rooms.repository.ts`
+
+```ts
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
+
+import Room from './rooms.entity.js';
+
+@Injectable()
+class RoomsRepository {
+  constructor(
+    @InjectRepository(Room)
+    private readonly repo: Repository<Room>,
+  ) {}
+
+  async createRoom(room: Room): Promise<Room> {
+    return this.repo.save(room);
+  }
+
+  async findAllRooms(): Promise<Room[]> {
+    return this.repo.find();
+  }
+
+  async findRoomById(id: number): Promise<Room | null> {
+    return this.repo.findOneBy({ id });
+  }
+
+  async findRoomByNumber(number: number): Promise<Room | null> {
+    return this.repo.findOneBy({ number });
+  }
+
+  // Returns true if a room was changed
+  async updateRoom(
+    where: FindOptionsWhere<Room>,
+    fields: Partial<Room>,
+  ): Promise<boolean> {
+    const result = await this.repo.update(where, fields);
+
+    return (result.affected ?? 0) > 0;
+  }
+
+  // Returns true if a room was deleted
+  async deleteRoom(where: FindOptionsWhere<Room>): Promise<boolean> {
+    const result = await this.repo.delete(where);
+
+    return (result.affected ?? 0) > 0;
+  }
+}
+
+export default RoomsRepository;
+```
+
+**Why the methods return `true` or `false`:** the service has to know whether a row was really changed. That is how it notices that another request was faster.
+
+**Why not just read, check and `save()`?** It would need even fewer methods, but two requests at the same moment can both pass the check. This is exactly what caused B1–B6. The condition has to be part of the `UPDATE` itself.
+
+**The cost:** `UsersService` now imports `IsNull` from `typeorm`, because "the user has no room" is a condition on the database column. The service knows a little about TypeORM, and in return the repository has no business rules.
 
 ---
 
-## 3. Bookings (B1–B6)
-
-All six have the same cause. The service reads a row, checks it, and then `repo.save()` compares the whole object with the database and writes every difference. If another request changed the row in between, its change is lost.
-
-The solution is the same one you already use in `markAsBooked`: **one `UPDATE` that writes only the needed column and has the condition in its `WHERE`.** If it changed no row, the service throws an exception.
-
-B1 happened on the first attempt with two normal parallel requests. For B2–B6, the second request was made to run between the first one's read and write. B3 was tested by calling the service directly, because C2 blocks its route.
+## 3. Services (B1, B4–B6, D1)
 
 ### B1 🔴 one user, two rooms
 
-**Now:** `PUT /users/1/book/1` and `PUT /users/1/book/2` at the same time both return 200. The user holds room 2, and room 1 stays booked with no guest.
+**Now** (`users.service.ts:128`)
 
 ```ts
-// users.service.ts, bookRoom
     try {
-      await this.repository.createUser(user);
+      const linked: boolean = await this.repository.linkRoom(userId, roomId);
     } catch (error) {
       await this.roomsService.releaseRoom(roomId);
       throw error;
     }
 ```
 
-**Fix:** a new method in `users.repository.ts` (add `IsNull` to the `typeorm` import):
+`linkRoom` doesn't throw when it changes nothing: it returns `false`. Nobody looks at `linked`, so the code continues as if the booking had worked. Result of `PUT /users/1/book/1` and `PUT /users/1/book/2` at the same time: both return **200**. The user holds only room 1, and room 2 stays booked with no guest. Lint reports it too: `Variable 'linked' is declared but never used`.
+
+**Fix**
 
 ```ts
-  // Links the room only if the user is active and has no room yet
-  async linkRoom(userId: number, roomId: number): Promise<boolean> {
-    const result = await this.repo.update(
-      { id: userId, active: true, room: IsNull() },
-      { room: { id: roomId } },
-    );
-
-    return (result.affected ?? 0) > 0;
-  }
-```
-
-and in `users.service.ts`:
-
-```ts
-  async bookRoom(userId: number, roomId: number): Promise<UserResponseDto> {
-    const user: User = await this.getActiveEntityById(userId);
-
-    // One user can book only one room
-    if (user.room) {
-      throw new BookingConflictException(`user ${userId} already has a room`);
-    }
-
-    // One room can be booked by only one user
-    const owner: User | null = await this.repository.findUserByRoomId(roomId);
-
-    if (owner) {
-      throw new BookingConflictException(`room ${roomId} is already booked`);
-    }
-
-    const room: Room = await this.roomsService.bookRoom(roomId);
-
     try {
-      const linked: boolean = await this.repository.linkRoom(userId, roomId);
+      // Links the room only if the user is active and still has no room
+      const linked: boolean = await this.repository.updateUser(
+        { id: userId, active: true, room: IsNull() },
+        { room },
+      );
 
       if (!linked) {
         throw new BookingConflictException(
@@ -139,96 +231,9 @@ and in `users.service.ts`:
       await this.roomsService.releaseRoom(roomId);
       throw error;
     }
-
-    user.room = room;
-    return this.mapper.mapEntityToUsersResponseDto(user);
-  }
 ```
 
-**Why:** both requests read `user.room = null` before either of them saves, so the `if (user.room)` check passes twice. `linkRoom` repeats the check inside the `UPDATE`, where only one request can win. The other one gets 409, and its room is freed.
-
-### B2 🔴 changing the type cancels a booking
-
-**Now:** if a room is booked while its type is being changed, `isBooked` goes back to `false` although the guest still holds the room. Deleting that room afterwards returns 500.
-
-```ts
-  async setRoomType(id: number, typeOfRooms: RoomsType): Promise<void> {
-    const room: Room = await this.getEntityById(id);
-
-    room.type = typeOfRooms;
-    await this.repository.createRoom(room);
-  }
-```
-
-**Fix:** in `rooms.repository.ts`
-
-```ts
-  // Writes only "type", so it can't overwrite isBooked
-  async updateRoomType(id: number, type: RoomsType): Promise<boolean> {
-    const result = await this.repo.update({ id }, { type });
-
-    return (result.affected ?? 0) > 0;
-  }
-```
-
-and in `rooms.service.ts`
-
-```ts
-  async setRoomType(id: number, typeOfRooms: RoomsType): Promise<void> {
-    const updated: boolean = await this.repository.updateRoomType(
-      id,
-      typeOfRooms,
-    );
-
-    if (!updated) {
-      throw new EntityNotFoundException('Room', id);
-    }
-  }
-```
-
-**Why:** `save(room)` also writes the old `isBooked` value. The new method writes only `type`.
-
-### B3 🔴 changing the name cancels a booking
-
-**Now:** if a user books a room while their name is being changed, the user loses the room, and the room stays booked. The cause is `createUser(user)` (which is `save`) at the end of `updateUser`.
-
-**Fix:** in `users.repository.ts`
-
-```ts
-  // Writes only name and phone, so it can't overwrite the booking
-  async updateUserFields(
-    id: number,
-    fields: Pick<User, 'name' | 'phone'>,
-  ): Promise<boolean> {
-    const result = await this.repo.update({ id, active: true }, fields);
-
-    return (result.affected ?? 0) > 0;
-  }
-```
-
-and in `users.service.ts`
-
-```ts
-  async updateUser(
-    id: number,
-    updateDto: UpdateUsersDto,
-  ): Promise<UserResponseDto> {
-    const user: User = await this.getActiveEntityById(id);
-
-    const updated: boolean = await this.repository.updateUserFields(id, {
-      name: updateDto.newName ?? user.name,
-      phone: updateDto.newPhone ?? user.phone,
-    });
-
-    if (!updated) {
-      throw new EntityNotFoundException('User', id);
-    }
-
-    return this.getUserById(id);
-  }
-```
-
-**Why:** only `name` and `phone` are written, so `roomId` can't be overwritten.
+**Why:** if `linked` is `false`, the exception goes to the `catch` block, which frees the room. The second request gets 409.
 
 ### B4 🔴 and B5 🔴 deleting a user, cancelling a booking
 
@@ -250,30 +255,7 @@ and in `users.service.ts`
   }
 ```
 
-**Fix:** in `users.repository.ts`
-
-```ts
-  // Changes "active" only if it has the opposite value now
-  async setActive(id: number, active: boolean): Promise<boolean> {
-    const result = await this.repo.update({ id, active: !active }, { active });
-
-    return (result.affected ?? 0) > 0;
-  }
-```
-
-```ts
-  // Unlinks the room only if the user still holds exactly this room
-  async unlinkRoom(userId: number, roomId: number): Promise<boolean> {
-    const result = await this.repo.update(
-      { id: userId, room: { id: roomId } },
-      { room: null },
-    );
-
-    return (result.affected ?? 0) > 0;
-  }
-```
-
-In `users.service.ts`, `unlinkAndRelease` replaces `unlinkRoomAndSave`:
+**Fix:** `unlinkAndRelease` replaces `unlinkRoomAndSave`.
 
 ```ts
   // Frees the room only if this call really took it from the user
@@ -281,7 +263,10 @@ In `users.service.ts`, `unlinkAndRelease` replaces `unlinkRoomAndSave`:
     userId: number,
     roomId: number,
   ): Promise<boolean> {
-    const unlinked: boolean = await this.repository.unlinkRoom(userId, roomId);
+    const unlinked: boolean = await this.repository.updateUser(
+      { id: userId, room: { id: roomId } },
+      { room: null },
+    );
 
     if (unlinked) {
       await this.roomsService.releaseRoom(roomId);
@@ -291,9 +276,170 @@ In `users.service.ts`, `unlinkAndRelease` replaces `unlinkRoomAndSave`:
   }
 ```
 
+`deleteUserById` and `cancelBooking` both call it; see the complete service below.
+
+**Why:** the room is freed only if this request really took it from the user. When deleting, the user is made inactive **first**. Booking requires `active: true`, so no new booking can appear afterwards.
+
+### B6 🟠 deleting a room
+
+**Now:** if the room is booked between the `isBooked` check and the delete, the foreign key stops the delete, and the answer is 500.
+
+**Fix**
+
 ```ts
+    // Deletes the room only if it is still free
+    const deleted: boolean = await this.repository.deleteRoom({
+      id,
+      isBooked: false,
+    });
+```
+
+If `deleted` is `false`, the service throws `BookingConflictException`.
+
+**Why:** the database checks `isBooked` and deletes in one step. The answer is now 409.
+
+### D1 🟠 duplicates at the same moment
+
+**Now:** two parallel `POST /rooms` with the same number return 201 and **500**. `createUser` has the same gap, but its 500 did not appear in the tests.
+
+**Fix:** a new file, `src/utils/is-unique-violation.ts`
+
+```ts
+import { QueryFailedError } from 'typeorm';
+
+// 23505 is the Postgres error code "unique_violation"
+export const isUniqueViolation = (error: unknown): boolean =>
+  error instanceof QueryFailedError &&
+  (error.driverError as { code?: string }).code === '23505';
+```
+
+and in `createRoom`:
+
+```ts
+    try {
+      await this.repository.createRoom(entity);
+    } catch (error) {
+      // Another request created the same number after the check above
+      if (isUniqueViolation(error)) {
+        throw new EntityCreateException('Room', 'number');
+      }
+      throw error;
+    }
+```
+
+`createUser` does the same with `'User', 'email'`.
+
+**Why:** both requests look for the number before either of them inserts it, so both find nothing. The `unique` column stops the second insert, and `isUniqueViolation` turns that database error into a 409.
+
+### The complete services
+
+These contain all the fixes above and use your exception classes everywhere.
+
+`src/modules/users/users.service.ts`
+
+```ts
+import { Injectable } from '@nestjs/common';
+import { IsNull } from 'typeorm';
+
+import UsersRepository from './users.repository.js';
+import User from './users.entity.js';
+import RoomsService from '../rooms/rooms.service.js';
+import Room from '../rooms/rooms.entity.js';
+import {
+  CreateUserDto,
+  UpdateUsersDto,
+  UserResponseDto,
+  UsersMapper,
+} from './dto/index.js';
+import {
+  BookingConflictException,
+  EntityCreateException,
+  EntityNotFoundException,
+  EntityUpdateException,
+} from '../../exceptions/index.js';
+import { isUniqueViolation } from '../../utils/is-unique-violation.js';
+
+@Injectable()
+class UsersService {
+  constructor(
+    private readonly repository: UsersRepository,
+    private readonly mapper: UsersMapper,
+    private readonly roomsService: RoomsService,
+  ) {}
+
+  async createUser(usersCreateDto: CreateUserDto): Promise<UserResponseDto> {
+    const existing: User | null = await this.repository.findUserByEmail(
+      usersCreateDto.email,
+    );
+
+    if (existing) {
+      throw new EntityCreateException('User', 'email');
+    }
+
+    const entity: User = this.mapper.mapUserCreateDtoToEntity(usersCreateDto);
+
+    try {
+      await this.repository.createUser(entity);
+    } catch (error) {
+      // Another request registered the same email after the check above
+      if (isUniqueViolation(error)) {
+        throw new EntityCreateException('User', 'email');
+      }
+      throw error;
+    }
+
+    return this.mapper.mapEntityToUsersResponseDto(entity);
+  }
+
+  async getAllActiveUsers(): Promise<UserResponseDto[]> {
+    const users: User[] = await this.repository.findAllActiveUsers();
+
+    return this.mapper.mapEntityListToUsersResponseDtoList(users);
+  }
+
+  async getActiveEntityById(id: number): Promise<User> {
+    const user: User | null = await this.repository.findUserById(id);
+
+    if (!user || !user.active) {
+      throw new EntityNotFoundException('User', id);
+    }
+
+    return user;
+  }
+
+  async getUserById(id: number): Promise<UserResponseDto> {
+    const user: User = await this.getActiveEntityById(id);
+
+    return this.mapper.mapEntityToUsersResponseDto(user);
+  }
+
+  async updateUser(
+    id: number,
+    updateDto: UpdateUsersDto,
+  ): Promise<UserResponseDto> {
+    const user: User = await this.getActiveEntityById(id);
+
+    // Writes only name and phone, so it cannot overwrite the booking
+    const updated: boolean = await this.repository.updateUser(
+      { id, active: true },
+      {
+        name: updateDto.newName ?? user.name,
+        phone: updateDto.newPhone ?? user.phone,
+      },
+    );
+
+    if (!updated) {
+      throw new EntityNotFoundException('User', id);
+    }
+
+    return this.getUserById(id);
+  }
+
   async deleteUserById(id: number): Promise<void> {
-    const deactivated: boolean = await this.repository.setActive(id, false);
+    const deactivated: boolean = await this.repository.updateUser(
+      { id, active: true },
+      { active: false },
+    );
 
     if (!deactivated) {
       throw new EntityNotFoundException('User', id);
@@ -306,9 +452,64 @@ In `users.service.ts`, `unlinkAndRelease` replaces `unlinkRoomAndSave`:
       await this.unlinkAndRelease(id, user.room.id);
     }
   }
-```
 
-```ts
+  async restoreUserById(id: number): Promise<UserResponseDto> {
+    const user: User | null = await this.repository.findUserById(id);
+
+    if (!user) {
+      throw new EntityNotFoundException('User', id);
+    }
+
+    const restored: boolean = await this.repository.updateUser(
+      { id, active: false },
+      { active: true },
+    );
+
+    if (!restored) {
+      throw new EntityUpdateException(`User with id ${id} is already active`);
+    }
+
+    return this.getUserById(id);
+  }
+
+  async bookRoom(userId: number, roomId: number): Promise<UserResponseDto> {
+    const user: User = await this.getActiveEntityById(userId);
+
+    // One user can book only one room
+    if (user.room) {
+      throw new BookingConflictException(`user ${userId} already has a room`);
+    }
+
+    // One room can be booked by only one user
+    const owner: User | null = await this.repository.findUserByRoomId(roomId);
+
+    if (owner) {
+      throw new BookingConflictException(`room ${roomId} is already booked`);
+    }
+
+    const room: Room = await this.roomsService.bookRoom(roomId);
+
+    try {
+      // Links the room only if the user is active and still has no room
+      const linked: boolean = await this.repository.updateUser(
+        { id: userId, active: true, room: IsNull() },
+        { room },
+      );
+
+      if (!linked) {
+        throw new BookingConflictException(
+          `user ${userId} already has a room or is not active`,
+        );
+      }
+    } catch (error) {
+      await this.roomsService.releaseRoom(roomId);
+      throw error;
+    }
+
+    user.room = room;
+    return this.mapper.mapEntityToUsersResponseDto(user);
+  }
+
   async cancelBooking(userId: number): Promise<UserResponseDto> {
     const user: User = await this.getActiveEntityById(userId);
 
@@ -319,51 +520,137 @@ In `users.service.ts`, `unlinkAndRelease` replaces `unlinkRoomAndSave`:
     user.room = null;
     return this.mapper.mapEntityToUsersResponseDto(user);
   }
-```
 
-`restoreUserById` uses `setActive` too:
+  // Frees the room only if this call really took it from the user
+  private async unlinkAndRelease(
+    userId: number,
+    roomId: number,
+  ): Promise<boolean> {
+    const unlinked: boolean = await this.repository.updateUser(
+      { id: userId, room: { id: roomId } },
+      { room: null },
+    );
 
-```ts
-  async restoreUserById(id: number): Promise<UserResponseDto> {
-    const user: User | null = await this.repository.findUserById(id);
-
-    if (!user) {
-      throw new EntityNotFoundException('User', id);
+    if (unlinked) {
+      await this.roomsService.releaseRoom(roomId);
     }
 
-    const restored: boolean = await this.repository.setActive(id, true);
+    return unlinked;
+  }
+}
 
-    if (!restored) {
-      throw new EntityUpdateException(`User with id ${id} is already active`);
+export default UsersService;
+```
+
+`src/modules/rooms/rooms.service.ts`
+
+```ts
+import { Injectable } from '@nestjs/common';
+
+import RoomsRepository from './rooms.repository.js';
+import Room from './rooms.entity.js';
+import { RoomsType } from './enum/room.enum.js';
+import { CreateRoomDto, RoomResponseDto, RoomsMapper } from './dto/index.js';
+import {
+  BookingConflictException,
+  EntityCreateException,
+  EntityNotFoundException,
+} from '../../exceptions/index.js';
+import { isUniqueViolation } from '../../utils/is-unique-violation.js';
+
+@Injectable()
+class RoomsService {
+  constructor(
+    private readonly repository: RoomsRepository,
+    private readonly mapper: RoomsMapper,
+  ) {}
+
+  async createRoom(roomCreateDto: CreateRoomDto): Promise<RoomResponseDto> {
+    const existing: Room | null = await this.repository.findRoomByNumber(
+      roomCreateDto.number,
+    );
+
+    if (existing) {
+      throw new EntityCreateException('Room', 'number');
     }
 
-    return this.getUserById(id);
+    const entity: Room = this.mapper.mapDtoToEntity(roomCreateDto);
+
+    try {
+      await this.repository.createRoom(entity);
+    } catch (error) {
+      // Another request created the same number after the check above
+      if (isUniqueViolation(error)) {
+        throw new EntityCreateException('Room', 'number');
+      }
+      throw error;
+    }
+
+    return this.mapper.mapRoomEntityToDto(entity);
   }
-```
 
-**Why:** the room is freed only if this request really took it from the user. When deleting, the user is made inactive **first**: `linkRoom` requires `active: true`, so no new booking can appear afterwards.
+  async getAllRooms(): Promise<RoomResponseDto[]> {
+    const rooms: Room[] = await this.repository.findAllRooms();
 
-### B6 🟠 deleting a room
-
-**Now:** if the room is booked between the `isBooked` check and the delete, the foreign key stops the delete, and the answer is 500.
-
-**Fix:** in `rooms.repository.ts`
-
-```ts
-  // Deletes the room only if it is still free
-  async deleteRoomById(id: number): Promise<boolean> {
-    const result = await this.repo.delete({ id, isBooked: false });
-
-    return (result.affected ?? 0) > 0;
+    return this.mapper.mapEntityListToRoomResponseDtoList(rooms);
   }
-```
 
-and in `rooms.service.ts`
+  async getEntityById(id: number): Promise<Room> {
+    const room: Room | null = await this.repository.findRoomById(id);
 
-```ts
+    if (!room) {
+      throw new EntityNotFoundException('Room', id);
+    }
+
+    return room;
+  }
+
+  async getRoomById(id: number): Promise<RoomResponseDto> {
+    const room: Room = await this.getEntityById(id);
+
+    return this.mapper.mapRoomEntityToDto(room);
+  }
+
+  async setRoomType(id: number, typeOfRooms: RoomsType): Promise<void> {
+    const updated: boolean = await this.repository.updateRoom(
+      { id },
+      { type: typeOfRooms },
+    );
+
+    if (!updated) {
+      throw new EntityNotFoundException('Room', id);
+    }
+  }
+
+  async bookRoom(id: number): Promise<Room> {
+    const room: Room = await this.getEntityById(id);
+
+    // Only one request can change isBooked from false to true
+    const booked: boolean = await this.repository.updateRoom(
+      { id, isBooked: false },
+      { isBooked: true },
+    );
+
+    if (!booked) {
+      throw new BookingConflictException(`room ${id} is already booked`);
+    }
+
+    room.isBooked = true;
+    return room;
+  }
+
+  async releaseRoom(id: number): Promise<void> {
+    await this.repository.updateRoom({ id }, { isBooked: false });
+  }
+
   async deleteRoom(id: number): Promise<void> {
     await this.getEntityById(id);
-    const deleted: boolean = await this.repository.deleteRoomById(id);
+
+    // Deletes the room only if it is still free
+    const deleted: boolean = await this.repository.deleteRoom({
+      id,
+      isBooked: false,
+    });
 
     if (!deleted) {
       // 404 if another request has just deleted the room
@@ -373,9 +660,10 @@ and in `rooms.service.ts`
       );
     }
   }
-```
+}
 
-**Why:** the database checks `isBooked` and deletes in one step. The answer is now 409.
+export default RoomsService;
+```
 
 ---
 
@@ -389,7 +677,31 @@ and in `rooms.service.ts`
     @Param('id', ParseBoolPipe) id: number,
 ```
 
-**Fix:** use `ParseIdPipe` for **every** `id`, `userId` and `roomId` in both controllers.
+**Fix:** add a new file, `src/validation/parse-id.pipe.ts`
+
+```ts
+import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
+
+// The largest value of the Postgres "integer" type
+export const PG_INT_MAX = 2_147_483_647;
+
+@Injectable()
+export class ParseIdPipe implements PipeTransform<unknown, number> {
+  transform(value: unknown): number {
+    const id = Number(value);
+
+    if (!Number.isInteger(id) || id < 1 || id > PG_INT_MAX) {
+      throw new BadRequestException(
+        `Id must be an integer from 1 to ${PG_INT_MAX}`,
+      );
+    }
+
+    return id;
+  }
+}
+```
+
+and use `ParseIdPipe` for **every** `id`, `userId` and `roomId` in both controllers.
 
 ```ts
 import { ParseIdPipe } from '../../validation/parse-id.pipe.js';
@@ -406,7 +718,7 @@ Then remove `ParseArrayPipe`, `ParseBoolPipe` and `ParseIntPipe` from the import
 
 ---
 
-## 5. Validation and duplicates
+## 5. Validation
 
 ### V1 🟠 `CreateRoomDto`
 
@@ -420,7 +732,7 @@ Then remove `ParseArrayPipe`, `ParseBoolPipe` and `ParseIntPipe` from the import
 **Now**
 
 ```ts
-  @IsNumber({maxDecimalPlaces: 3})
+  @IsNumber({ maxDecimalPlaces: 3 })
   pricePerNight: number;
 ```
 
@@ -535,42 +847,6 @@ Names accept only `A–Z`, so `Jürgen` gets 400. If your team wants every alpha
   @Matches(/^\p{L}+(?:[-' ]\p{L}+)*$/u, {
 ```
 
-### D1 🟠 duplicates at the same moment
-
-**Now:** two parallel `POST /rooms` with the same number return 201 and **500**. `createUser` has the same gap, but its 500 did not appear in the tests.
-
-**Fix** (`rooms.service.ts`)
-
-```ts
-  async createRoom(roomCreateDto: CreateRoomDto): Promise<RoomResponseDto> {
-    const existing: Room | null = await this.repository.findRoomByNumber(
-      roomCreateDto.number,
-    );
-
-    if (existing) {
-      throw new EntityCreateException('Room', 'number');
-    }
-
-    const entity: Room = this.mapper.mapDtoToEntity(roomCreateDto);
-
-    try {
-      await this.repository.createRoom(entity);
-    } catch (error) {
-      // Another request created the same number after the check above
-      if (isUniqueViolation(error)) {
-        throw new EntityCreateException('Room', 'number');
-      }
-      throw error;
-    }
-
-    return this.mapper.mapRoomEntityToDto(entity);
-  }
-```
-
-Do the same in `UsersService.createUser`, with `new EntityCreateException('User', 'email')`.
-
-**Why:** both requests look for the number before either of them inserts it, so both find nothing. The `unique` column stops the second insert, and `isUniqueViolation` turns that database error into a 409.
-
 ---
 
 ## 6. G1 🟠 the password on GitHub
@@ -613,7 +889,7 @@ Users created earlier keep their plain-text password, so create the test users a
 
 ### G5 unit tests
 
-`npm test` fails because there are no test files. This file needs no database and works with the fixed service from section 3. All 5 tests pass.
+`npm test` fails because there are no test files. This file needs no database and works with the services from section 3. All 5 tests pass.
 
 `src/modules/users/users.service.spec.ts`
 
@@ -640,9 +916,7 @@ describe('UsersService', () => {
   const repository = {
     findUserById: vi.fn(),
     findUserByRoomId: vi.fn(),
-    setActive: vi.fn(),
-    linkRoom: vi.fn(),
-    unlinkRoom: vi.fn(),
+    updateUser: vi.fn(),
   };
   const roomsService = { bookRoom: vi.fn(), releaseRoom: vi.fn() };
   const service = new UsersService(
@@ -659,7 +933,7 @@ describe('UsersService', () => {
   it('books a free room', async () => {
     repository.findUserById.mockResolvedValue(makeUser());
     roomsService.bookRoom.mockResolvedValue(makeRoom(10));
-    repository.linkRoom.mockResolvedValue(true);
+    repository.updateUser.mockResolvedValue(true);
 
     const result = await service.bookRoom(1, 10);
 
@@ -679,7 +953,7 @@ describe('UsersService', () => {
   it('frees the room when a parallel request was faster', async () => {
     repository.findUserById.mockResolvedValue(makeUser());
     roomsService.bookRoom.mockResolvedValue(makeRoom(10));
-    repository.linkRoom.mockResolvedValue(false);
+    repository.updateUser.mockResolvedValue(false);
 
     await expect(service.bookRoom(1, 10)).rejects.toBeInstanceOf(
       BookingConflictException,
@@ -688,18 +962,20 @@ describe('UsersService', () => {
   });
 
   it('frees the room when its user is deleted', async () => {
-    repository.setActive.mockResolvedValue(true);
     repository.findUserById.mockResolvedValue(makeUser(makeRoom(10)));
-    repository.unlinkRoom.mockResolvedValue(true);
+    repository.updateUser.mockResolvedValue(true);
 
     await service.deleteUserById(1);
 
-    expect(repository.setActive).toHaveBeenCalledWith(1, false);
+    expect(repository.updateUser).toHaveBeenCalledWith(
+      { id: 1, active: true },
+      { active: false },
+    );
     expect(roomsService.releaseRoom).toHaveBeenCalledWith(10);
   });
 
   it('returns 404 when the user to delete does not exist', async () => {
-    repository.setActive.mockResolvedValue(false);
+    repository.updateUser.mockResolvedValue(false);
 
     await expect(service.deleteUserById(999)).rejects.toBeInstanceOf(
       EntityNotFoundException,
@@ -724,12 +1000,11 @@ In `nest-cli.json`, then restart `npm run start:dev`:
 | # | What to do |
 |---|------------|
 | C8 | Remove `\| null` from the two `GET :id` return types: the service throws 404 and never returns `null`. Fix the names `cansaleBookingRequest` and `creteRoomDto`. |
-| G7 | Run `npm run format`: `create-room.dto.ts` and `decimal.transformer.ts` don't match the Prettier style. |
-| R8 | Add an `UpdateRoomDto` and an `updateRoom` method if the price should be editable. |
-| R10 | `RoomsRepository.findFreeRooms()` is not used: remove it or add a route. `UsersRepository.deleteUserById()` is not used either: remove it. |
-| U14 | Typos `entitity`, `alredy`, `alreadsy`, `cannnot`, `nnot`, `is already exists`. The fixed services no longer contain them. |
+| G8 | Lint shows 3 unused names: `NumericType` in `entity.not-found.exception.ts` (delete that import), `linked` (solved by B1) and `IsPhoneNumber` (solved by V4). |
+| R8 | If the price should be editable, add an `UpdateRoomDto` and a service method. The repository needs nothing new: `updateRoom` already does it. |
+| U14 | `EntityCreateException` says "is already exists"; correct is "already exists". |
 
-U15 (the repository's `createUser` and `createRoom` were also used for updates) is solved by section 3: afterwards they only create.
+U14 (typos in the service messages), U15 (`createUser` and `createRoom` used for updates) and R10 (unused repository methods) are solved by sections 2 and 3.
 
 ### Not covered
 
@@ -744,11 +1019,11 @@ Replace each repository **together with** its service, because the method names 
 | Step | # | Fix | Done |
 |------|---|-----|------|
 | 1 | G1 | New database password | ☐ |
-| 2 | | New files from section 2 | ☐ |
-| 3 | C1, C2, C9 | `ParseIdPipe` for every id | ☐ |
-| 4 | V1, V4–V7 | The three DTOs | ☐ |
-| 5 | B2, B6, D1 | `rooms.repository.ts` and `rooms.service.ts` | ☐ |
-| 6 | B1, B3, B4, B5, D1 | `users.repository.ts` and `users.service.ts` | ☐ |
+| 2 | D1, C9 | New files `is-unique-violation.ts` and `parse-id.pipe.ts` | ☐ |
+| 3 | A1, B6, D1 | `rooms.repository.ts` and `rooms.service.ts` | ☐ |
+| 4 | A1, B1, B4, B5, D1 | `users.repository.ts` and `users.service.ts` | ☐ |
+| 5 | C1, C2, C9 | `ParseIdPipe` for every id | ☐ |
+| 6 | V1, V4–V7 | The three DTOs | ☐ |
 | 7 | | `npm run build` and `npm run lint` | ☐ |
 | 8 | 🟡 | Optional items | ☐ |
 
