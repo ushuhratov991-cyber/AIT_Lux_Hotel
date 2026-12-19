@@ -17,6 +17,6 @@ export class CreateUserDto {
   })
   password: string;
 
-  @IsPhoneNumber()
+  @Matches(/^\+[1-9]\d{6,14}$/)
   phone: string;
 }

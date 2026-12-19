@@ -16,6 +16,8 @@ import {
   UsersMapper,
 } from './dto/index.js';
 
+import { BookingConflictException } from '../../exceptions/index.js';
+
 @Injectable()
 class UsersService {
   constructor(
@@ -109,29 +111,25 @@ class UsersService {
 
     //Один пользователь может забронировать только одну комнату
     if (user.room) {
-      throw new ConflictException(
-        `User with id ${userId} already has a booked room`,
-      );
+      throw new BookingConflictException(`user ${userId} already has a room`);
     }
 
     //Одна комната может быть забронирована только одним пользователем.
     const owner: User | null = await this.repository.findUserByRoomId(roomId);
 
     if (owner) {
-      throw new ConflictException(`Room with id ${roomId} is alredy booked`);
+      throw new BookingConflictException(`room ${roomId} is already booked`);
     }
 
     const room: Room = await this.roomsService.bookRoom(roomId);
 
-    user.room = room;
-
     try {
-      await this.repository.createUser(user);
+      const linked: boolean = await this.repository.linkRoom(userId, roomId);
     } catch (error) {
       await this.roomsService.releaseRoom(roomId);
       throw error;
     }
-
+    user.room = room;
     return this.mapper.mapEntityToUsersResponseDto(user);
   }
 

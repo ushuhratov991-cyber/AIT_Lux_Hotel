@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import Room from './rooms.entity.js';
+import { RoomsType } from './enum/room.enum.js';
 
 @Injectable()
 class RoomsRepository {
@@ -13,6 +14,11 @@ class RoomsRepository {
 
   async createRoom(room: Room): Promise<Room> {
     return this.repo.save(room);
+  }
+
+  async updateRoomType(id: number, type: RoomsType): Promise<boolean> {
+    const result = await this.repo.update({ id }, { type });
+    return (result.affected ?? 0) > 0;
   }
 
   async findAllRooms(): Promise<Room[]> {
