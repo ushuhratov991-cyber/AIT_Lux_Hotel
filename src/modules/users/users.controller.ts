@@ -37,9 +37,9 @@ class UsersController {
     return await this.service.getUserById(id);
   }
 
-  @Put(':idForUpdate')
+  @Put('update/:idForUpdate')
   async updateUserRequest(
-    @Param('updateId') updateId: number,
+    @Param('idForUpdate') updateId: number,
     @Body() userCreateDto: UpdateUsersDto,
   ): Promise<UserResponseDto> {
     return await this.service.updateUser(updateId, userCreateDto);
@@ -52,7 +52,7 @@ class UsersController {
     await this.service.deleteUserById(id);
   }
 
-  @Put(':restoreId')
+  @Put('restore/:restoreId')
   async restoreUserRequest(
     @Param('restoreId', ParseIntPipe) restoreId: number,
   ): Promise<UserResponseDto> {
@@ -67,7 +67,7 @@ class UsersController {
     return await this.service.bookRoom(userId, roomId);
   }
 
-  @Put(':userId')
+  @Put('cancel/:userId')
   async cancelRoomRequest(
     @Param('userId', ParseIntPipe) userId: number,
   ): Promise<UserResponseDto> {
