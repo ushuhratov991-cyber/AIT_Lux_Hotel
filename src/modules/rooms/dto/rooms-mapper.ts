@@ -23,7 +23,7 @@ class RoomsMapper {
     roomResponseDto.id = entity.id;
     roomResponseDto.number = entity.number;
     roomResponseDto.numberOfRooms = entity.numberOfRooms;
-    roomResponseDto.pricePerNight = entity.pricePerNight;
+    roomResponseDto.pricePerNight = Number(entity.pricePerNight);
     roomResponseDto.type = entity.type;
     roomResponseDto.isBooked = entity.isBooked;
 

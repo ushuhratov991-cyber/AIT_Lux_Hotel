@@ -1,6 +1,6 @@
 import { RoomsType } from '../../enum/room.enum.js';
 
-import { IsEnum, IsInt, IsNumber, IsPositive } from 'class-validator';
+import { IsEnum, IsInt, IsNumber, IsPositive, Max } from 'class-validator';
 
 export class CreateRoomDto {
   @IsInt()
@@ -14,6 +14,8 @@ export class CreateRoomDto {
   @IsEnum(RoomsType)
   type: RoomsType;
 
-  @IsNumber({ maxDecimalPlaces: 3 })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsPositive()
+  @Max(99999.99)
   pricePerNight: number;
 }
