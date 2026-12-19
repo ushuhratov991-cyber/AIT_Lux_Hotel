@@ -9,6 +9,7 @@ import Room from './rooms.entity.js';
 import { RoomsType } from './enum/room.enum.js';
 
 import { CreateRoomDto, RoomResponseDto, RoomsMapper } from './dto/index.js';
+import { EntityNotFoundException } from '../../exceptions/index.js';
 
 @Injectable()
 class RoomsService {
@@ -57,10 +58,14 @@ class RoomsService {
   }
 
   async setRoomType(id: number, typeOfRooms: RoomsType): Promise<void> {
-    const room: Room = await this.getEntityById(id);
+    const updated: boolean = await this.repository.updateRoomType(
+      id,
+      typeOfRooms,
+    );
 
-    room.type = typeOfRooms;
-    await this.repository.createRoom(room);
+    if (!updated) {
+      throw new EntityNotFoundException('Room', id);
+    }
   }
 
   async bookRoom(id: number): Promise<Room> {

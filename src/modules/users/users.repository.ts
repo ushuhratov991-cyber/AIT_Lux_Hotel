@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, IsNull } from 'typeorm';
 
 import User from './users.entity.js';
 
@@ -12,6 +12,15 @@ class UsersRepository {
 
   async createUser(user: User): Promise<User> {
     return this.repo.save(user);
+  }
+
+  async updateUserFields(
+    id: number,
+    fields: Pick<User, 'name' | 'phone'>,
+  ): Promise<boolean> {
+    const result = await this.repo.update({ id, active: true }, fields);
+
+    return (result.affected ?? 0) > 0;
   }
 
   async findAllActiveUsers(): Promise<User[]> {
@@ -39,6 +48,15 @@ class UsersRepository {
       where: { room: { id: roomId } },
       relations: { room: true },
     });
+  }
+
+  async linkRoom(userId: number, roomId: number): Promise<boolean> {
+    const result = await this.repo.update(
+      { id: userId, active: true, room: IsNull() },
+      { room: { id: roomId } },
+    );
+
+    return (result.affected ?? 0) > 0;
   }
 
   async deleteUserById(id: number): Promise<void> {
