@@ -6,12 +6,14 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseEnumPipe,
   ParseIntPipe,
   Post,
   Put,
 } from '@nestjs/common';
 import UsersService from './users.service.js';
 import { CreateUserDto, UpdateUsersDto, UserResponseDto } from './dto/index.js';
+import { UserRole } from './enum/user-role.enum.js';
 
 @Controller('users')
 class UsersController {
@@ -57,6 +59,14 @@ class UsersController {
     @Param('restoreId', ParseIntPipe) restoreId: number,
   ): Promise<UserResponseDto> {
     return await this.service.restoreUserById(restoreId);
+  }
+
+  @Put(':userId/set-role/:role')
+  async setUserRoleRequest(
+    @Param('userId', ParseIntPipe) id: number,
+    @Param('role', new ParseEnumPipe(UserRole)) role: UserRole,
+  ): Promise<void> {
+    await this.service.setUserRole(id, role);
   }
 
   @Put(':userId/:roomId')

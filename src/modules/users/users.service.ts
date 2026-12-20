@@ -15,6 +15,7 @@ import {
   UserResponseDto,
   UsersMapper,
 } from './dto/index.js';
+import { UserRole } from './enum/user-role.enum.js';
 
 @Injectable()
 class UsersService {
@@ -102,6 +103,15 @@ class UsersService {
     const saved: User = await this.repository.createUser(userRestore);
 
     return this.mapper.mapEntityToUsersResponseDto(saved);
+  }
+
+   async setUserRole(id: number, type: UserRole): Promise<void> {
+    const user: User = await this.getActiveEntityById(id);
+
+    if (user) {
+      user.userType = type;
+      await this.repository.createUser(user);
+    }
   }
 
   async bookRoom(userId: number, roomId: number): Promise<UserResponseDto> {
