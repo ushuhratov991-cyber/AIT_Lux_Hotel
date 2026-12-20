@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, FindOptionsWhere } from 'typeorm';
 
 import User from './users.entity.js';
 
@@ -17,9 +17,7 @@ class UsersRepository {
   async findAllActiveUsers(): Promise<User[]> {
     return this.repo.find({
       where: { active: true },
-      relations: {
-        room: true,
-      },
+      relations: { room: true },
     });
   }
 
@@ -32,13 +30,6 @@ class UsersRepository {
 
   async findUserByEmail(email: string): Promise<User | null> {
     return this.repo.findOne({ where: { email } });
-  }
-
-  async findUserByRoomId(roomId: number): Promise<User | null> {
-    return this.repo.findOne({
-      where: { room: { id: roomId } },
-      relations: { room: true },
-    });
   }
 
   async deleteUserById(id: number): Promise<void> {

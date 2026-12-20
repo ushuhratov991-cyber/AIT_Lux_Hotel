@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import RoomsMapper from '../../rooms/dto/rooms-mapper.js';
-import { CreateUserDto } from './requests/create-users.dto.js';
+import { CreateUserDto } from './requests/create-user.dto.js';
 import { UserResponseDto } from './responses/users-response.dto.js';
 import User from '../users.entity.js';
 
@@ -17,7 +17,7 @@ class UsersMapper {
     entity.password = userSaveDto.password;
     entity.phone = userSaveDto.phone;
     entity.active = true;
-    entity.room = null; 
+    entity.room = null;
 
     return entity;
   }

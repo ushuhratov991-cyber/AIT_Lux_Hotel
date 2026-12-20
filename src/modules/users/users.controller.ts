@@ -1,17 +1,19 @@
 import {
-  Body,
-  Controller,
-  Delete,
+  Post,
+  Put,
+  Param,
   Get,
   HttpCode,
   HttpStatus,
-  Param,
-  ParseEnumPipe,
+  Delete,
+  Body,
+  Controller,
   ParseIntPipe,
-  Post,
-  Put,
+  ParseEnumPipe,
 } from '@nestjs/common';
+
 import UsersService from './users.service.js';
+
 import { CreateUserDto, UpdateUsersDto, UserResponseDto } from './dto/index.js';
 import { UserRole } from './enum/user-role.enum.js';
 
@@ -35,16 +37,16 @@ class UsersController {
   @Get(':id')
   async getUserByIdRequest(
     @Param('id', ParseIntPipe) id: number,
-  ): Promise<UserResponseDto> {
+  ): Promise<UserResponseDto | null> {
     return await this.service.getUserById(id);
   }
 
-  @Put('update/:idForUpdate')
+  @Put(':id')
   async updateUserRequest(
-    @Param('idForUpdate') updateId: number,
-    @Body() userCreateDto: UpdateUsersDto,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateUserDto: UpdateUsersDto,
   ): Promise<UserResponseDto> {
-    return await this.service.updateUser(updateId, userCreateDto);
+    return await this.service.updateUser(id, updateUserDto);
   }
 
   @Delete(':id')
@@ -54,11 +56,11 @@ class UsersController {
     await this.service.deleteUserById(id);
   }
 
-  @Put('restore/:restoreId')
+  @Put(':id/restore')
   async restoreUserRequest(
-    @Param('restoreId', ParseIntPipe) restoreId: number,
+    @Param('id', ParseIntPipe) id: number,
   ): Promise<UserResponseDto> {
-    return await this.service.restoreUserById(restoreId);
+    return await this.service.restoreUserById(id);
   }
 
   @Put(':userId/set-role/:role')
@@ -81,7 +83,7 @@ class UsersController {
   async cancelRoomRequest(
     @Param('userId', ParseIntPipe) userId: number,
   ): Promise<UserResponseDto> {
-    return this.service.cancelBooking(userId);
+    return await this.service.cancelBooking(userId);
   }
 }
 
