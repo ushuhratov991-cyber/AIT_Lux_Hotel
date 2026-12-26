@@ -16,6 +16,7 @@ import {
   EntityNotFoundException,
   EntityUpdateException,
 } from '../../exceptions/index.js';
+import { UserRole } from './enum/user-role.enum.js';
 
 @Injectable()
 class UsersService {
@@ -110,6 +111,15 @@ class UsersService {
     await this.repository.createUser(user);
 
     return this.mapper.mapEntityToUsersResponseDto(user);
+  }
+
+  async setUserRole(id: number, type: UserRole): Promise<void> {
+    const user: User = await this.getActiveEntityById(id);
+
+    if (user) {
+      user.userType = type;
+      await this.repository.createUser(user);
+    }
   }
 
   async bookRoom(userId: number, roomId: number): Promise<UserResponseDto> {
