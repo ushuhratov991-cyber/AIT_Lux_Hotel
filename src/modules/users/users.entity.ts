@@ -7,7 +7,7 @@ import {
 } from 'typeorm';
 
 import Room from '../rooms/rooms.entity.js';
-import { UserRole } from './enum/user-role.enum.js';
+import { UserRole } from './enum/user.role.enum.js';
 
 @Entity()
 class User {
@@ -24,7 +24,7 @@ class User {
   @OneToOne((): typeof Room => Room, { nullable: true })
   @JoinColumn()
   room: Room | null;
-    @Column({
+  @Column({
     name: 'user_type',
     type: 'enum',
     enum: UserRole,
