@@ -4,6 +4,7 @@ import UsersRepository from './users.repository.js';
 import User from './users.entity.js';
 import RoomsService from '../rooms/rooms.service.js';
 import Room from '../rooms/rooms.entity.js';
+import { UserRole } from './enum/user.role.enum.js';
 import {
   CreateUserDto,
   UpdateUsersDto,
@@ -110,6 +111,15 @@ class UsersService {
     await this.repository.createUser(user);
 
     return this.mapper.mapEntityToUsersResponseDto(user);
+  }
+
+  async setUserRole(id: number, type: UserRole): Promise<void> {
+    const user: User = await this.getActiveEntityById(id);
+
+    if (user) {
+      user.userType = type;
+      await this.repository.createUser(user);
+    }
   }
 
   async bookRoom(userId: number, roomId: number): Promise<UserResponseDto> {
