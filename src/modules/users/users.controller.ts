@@ -85,6 +85,8 @@ class UsersController {
   ): Promise<UserResponseDto> {
     return await this.service.cancelBooking(userId);
   }
+
+
 }
 
 export default UsersController;

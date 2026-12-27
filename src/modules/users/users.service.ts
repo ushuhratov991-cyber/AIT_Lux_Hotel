@@ -4,6 +4,7 @@ import UsersRepository from './users.repository.js';
 import User from './users.entity.js';
 import RoomsService from '../rooms/rooms.service.js';
 import Room from '../rooms/rooms.entity.js';
+import { UserRole } from './enum/user.role.enum.js';
 import {
   CreateUserDto,
   UpdateUsersDto,
@@ -16,7 +17,7 @@ import {
   EntityNotFoundException,
   EntityUpdateException,
 } from '../../exceptions/index.js';
-import { UserRole } from './enum/user-role.enum.js';
+
 
 @Injectable()
 class UsersService {
