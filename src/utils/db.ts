@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 export const DBModule = TypeOrmModule.forRoot({
