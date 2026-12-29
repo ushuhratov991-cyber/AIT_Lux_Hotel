@@ -88,6 +88,8 @@ class RoomsService {
         `room ${id} is booked and cannot be deleted`,
       );
     }
+
+    await this.repository.deleteRoom(id);
   }
 }
 

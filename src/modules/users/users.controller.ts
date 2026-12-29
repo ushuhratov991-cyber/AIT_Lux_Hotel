@@ -71,14 +71,6 @@ class UsersController {
     await this.service.setUserRole(id, role);
   }
 
-  @Put(':userId/:roomId')
-  async bookRoomRequest(
-    @Param('userId', ParseIntPipe) userId: number,
-    @Param('roomId', ParseIntPipe) roomId: number,
-  ): Promise<UserResponseDto> {
-    return await this.service.bookRoom(userId, roomId);
-  }
-
   @Put('cancel/:userId')
   async cancelRoomRequest(
     @Param('userId', ParseIntPipe) userId: number,
@@ -86,7 +78,13 @@ class UsersController {
     return await this.service.cancelBooking(userId);
   }
 
-
+  @Put(':userId/:roomId')
+  async bookRoomRequest(
+    @Param('userId', ParseIntPipe) userId: number,
+    @Param('roomId', ParseIntPipe) roomId: number,
+  ): Promise<UserResponseDto> {
+    return await this.service.bookRoom(userId, roomId);
+  }
 }
 
 export default UsersController;

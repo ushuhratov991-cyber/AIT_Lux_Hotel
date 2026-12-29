@@ -7,7 +7,7 @@ import {
 } from 'typeorm';
 
 import Room from '../rooms/rooms.entity.js';
-import { UserRole } from './enum/user.role.enum.js';
+import { UserRole } from './enum/user-role.enum.js';
 
 @Entity()
 class User {

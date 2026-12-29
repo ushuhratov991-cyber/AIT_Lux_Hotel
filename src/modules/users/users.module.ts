@@ -12,6 +12,7 @@ import RoomsModule from '../rooms/rooms.module.js';
   imports: [TypeOrmModule.forFeature([User]), RoomsModule],
   controllers: [UsersController],
   providers: [UsersMapper, UsersRepository, UsersService],
+  exports: [UsersService],
 })
 class UsersModule {}
 

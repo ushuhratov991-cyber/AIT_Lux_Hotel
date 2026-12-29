@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { PasswordHasher } from '@nestjs/authentication';
 
 import UsersRepository from './users.repository.js';
 import User from './users.entity.js';
 import RoomsService from '../rooms/rooms.service.js';
 import Room from '../rooms/rooms.entity.js';
-import { UserRole } from './enum/user.role.enum.js';
+import { UserRole } from './enum/user-role.enum.js';
 import {
   CreateUserDto,
   UpdateUsersDto,
@@ -18,13 +19,13 @@ import {
   EntityUpdateException,
 } from '../../exceptions/index.js';
 
-
 @Injectable()
 class UsersService {
   constructor(
     private readonly repository: UsersRepository,
     private readonly mapper: UsersMapper,
     private readonly roomsService: RoomsService,
+    private readonly passwordHasher: PasswordHasher,
   ) {}
 
   async createUser(usersCreateDto: CreateUserDto): Promise<UserResponseDto> {
@@ -36,7 +37,14 @@ class UsersService {
       throw new EntityCreateException('User', 'email');
     }
 
-    const entitity: User = this.mapper.mapUserCreateDtoToEntity(usersCreateDto);
+    const passwordHash: string = await this.passwordHasher.hash(
+      usersCreateDto.password,
+    );
+
+    const entitity: User = this.mapper.mapUserCreateDtoToEntity(
+      usersCreateDto,
+      passwordHash,
+    );
     await this.repository.createUser(entitity);
 
     return this.mapper.mapEntityToUsersResponseDto(entitity);
@@ -46,6 +54,18 @@ class UsersService {
     const users: User[] = await this.repository.findAllActiveUsers();
 
     return this.mapper.mapEntityListToUsersResponseDtoList(users);
+  }
+
+  async findActiveUserById(id: number): Promise<User | null> {
+    const user: User | null = await this.repository.findUserById(id);
+
+    return user?.active ? user : null;
+  }
+
+  async findActiveUserByEmail(email: string): Promise<User | null> {
+    const user: User | null = await this.repository.findUserByEmail(email);
+
+    return user?.active ? user : null;
   }
 
   async getActiveEntityById(id: number): Promise<User> {

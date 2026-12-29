@@ -9,12 +9,15 @@ import User from '../users.entity.js';
 class UsersMapper {
   constructor(private readonly roomsMapper: RoomsMapper) {}
 
-  mapUserCreateDtoToEntity(userSaveDto: CreateUserDto): User {
+  mapUserCreateDtoToEntity(
+    userSaveDto: CreateUserDto,
+    passwordHash: string,
+  ): User {
     const entity: User = new User();
 
     entity.name = userSaveDto.name;
     entity.email = userSaveDto.email;
-    entity.password = userSaveDto.password;
+    entity.password = passwordHash;
     entity.phone = userSaveDto.phone;
     entity.active = true;
     entity.room = null;
@@ -30,6 +33,7 @@ class UsersMapper {
     userResponseDto.email = entity.email;
     userResponseDto.phone = entity.phone;
     userResponseDto.active = entity.active;
+    userResponseDto.userType = entity.userType;
     userResponseDto.room = entity.room
       ? this.roomsMapper.mapRoomEntityToDto(entity.room)
       : null;
