@@ -6,8 +6,16 @@ import { AuthenticationConfig } from './utils/auth.js';
 import UsersModule from './modules/users/users.module.js';
 import RoomsModule from './modules/rooms/rooms.module.js';
 import AiModule from './modules/ai/ai.module.js';
+import AuthModule from './modules/auth/auth.module.js';
 
 @Module({
-  imports: [DBModule, AuthenticationConfig, AiModule, RoomsModule, UsersModule],
+  imports: [
+    DBModule,
+    AuthenticationConfig,
+    AiModule,
+    AuthModule,
+    RoomsModule,
+    UsersModule,
+  ],
 })
 export class AppModule {}
