@@ -10,30 +10,28 @@ import {
   Controller,
   ParseIntPipe,
   ParseEnumPipe,
+  UseGuards,
 } from '@nestjs/common';
 
 import UsersService from './users.service.js';
 
-import { CreateUserDto, UpdateUsersDto, UserResponseDto } from './dto/index.js';
+import { UpdateUsersDto, UserResponseDto } from './dto/index.js';
 import { UserRole } from './enum/user-role.enum.js';
+
+import AdminGuard from '../auth/guards/admin.guard.js';
+import SelfOrAdminGuard from '../auth/guards/self-or-admin.guard.js';
 
 @Controller('users')
 class UsersController {
   constructor(private readonly service: UsersService) {}
 
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
-  async createUserRequest(
-    @Body() userCreate: CreateUserDto,
-  ): Promise<UserResponseDto> {
-    return await this.service.createUser(userCreate);
-  }
-
+  @UseGuards(AdminGuard)
   @Get()
   async getAllActiveUsersRequest(): Promise<UserResponseDto[]> {
     return await this.service.getAllActiveUsers();
   }
 
+  @UseGuards(SelfOrAdminGuard)
   @Get(':id')
   async getUserByIdRequest(
     @Param('id', ParseIntPipe) id: number,
@@ -41,6 +39,7 @@ class UsersController {
     return await this.service.getUserById(id);
   }
 
+  @UseGuards(SelfOrAdminGuard)
   @Put(':id')
   async updateUserRequest(
     @Param('id', ParseIntPipe) id: number,
@@ -56,6 +55,7 @@ class UsersController {
     await this.service.deleteUserById(id);
   }
 
+  @UseGuards(AdminGuard)
   @Put(':id/restore')
   async restoreUserRequest(
     @Param('id', ParseIntPipe) id: number,
@@ -63,6 +63,7 @@ class UsersController {
     return await this.service.restoreUserById(id);
   }
 
+  @UseGuards(AdminGuard)
   @Put(':userId/set-role/:role')
   async setUserRoleRequest(
     @Param('userId', ParseIntPipe) id: number,
@@ -71,6 +72,7 @@ class UsersController {
     await this.service.setUserRole(id, role);
   }
 
+  @UseGuards(SelfOrAdminGuard)
   @Put('cancel/:userId')
   async cancelRoomRequest(
     @Param('userId', ParseIntPipe) userId: number,
@@ -78,6 +80,7 @@ class UsersController {
     return await this.service.cancelBooking(userId);
   }
 
+  @UseGuards(SelfOrAdminGuard)
   @Put(':userId/:roomId')
   async bookRoomRequest(
     @Param('userId', ParseIntPipe) userId: number,

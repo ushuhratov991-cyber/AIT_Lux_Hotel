@@ -5,6 +5,8 @@ const swaggerConfig = new DocumentBuilder()
   .setTitle('Lux Hotel')
   .setDescription('Backend API for Hotel App')
   .setVersion('1.0')
+  .addBearerAuth()
+  .addSecurityRequirements('bearer')
   .build();
 
 export const setUpSwaggerModule = (app: INestApplication) => {
