@@ -1,4 +1,4 @@
-import { IsEmail, Length, Matches, IsPhoneNumber } from 'class-validator';
+import { IsEmail, Length, Matches } from 'class-validator';
 export class CreateUserDto {
   @Length(2, 30)
   @Matches(/^[A-Za-z\-' ]+$/, {
