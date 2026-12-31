@@ -1,10 +1,7 @@
 import {
-  Post,
   Put,
   Param,
   Get,
-  HttpCode,
-  HttpStatus,
   Delete,
   Body,
   Controller,
@@ -48,6 +45,7 @@ class UsersController {
     return await this.service.updateUser(id, updateUserDto);
   }
 
+  @UseGuards(SelfOrAdminGuard)
   @Delete(':id')
   async deleteUserRequest(
     @Param('id', ParseIntPipe) id: number,

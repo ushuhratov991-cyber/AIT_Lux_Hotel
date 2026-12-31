@@ -1,5 +1,4 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
-import { NumericType } from 'typeorm/driver/mongodb/typings.js';
 
 export class EntityNotFoundException extends HttpException {
   constructor(entityTitle: string, id: number) {
